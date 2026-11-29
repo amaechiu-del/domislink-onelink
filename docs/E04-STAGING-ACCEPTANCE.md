@@ -89,3 +89,6 @@ Run 46234641699 at e271e2595f9fb5214ed67822419d98a81fad87c2: 43+1+1 passed, both
 
 ## D4.3
 172 historical verified cases (99 Church + 53 OneLink + 14 Registry + 6 experimental SSO, run 46235029830). New isolated atomic code/issuance and signed evidence tests pending CI. Signature verifies exact payload bytes against an external trusted P-256 reviewer key, not truth of claims or authorization. Fixed experimental read scope and local audience only. No remote operations authorized.
+
+## D4.4
+173 historical verified cases: Church 99, Registry 14, SSO 6 (46235121869), OneLink 54 (46235140353). Both lock checks passed. Sign exact UTF-8 payload bytes; do not reserialize before verifying. Use independent current reviewer registry, unique immutable key IDs, active status and bounded validity; revoke compromised keys immediately and reject at verification time. Registry distribution and anti-rollback policy require separate review. Signature does not authenticate source claims or grant authorization. New local CI pending.
