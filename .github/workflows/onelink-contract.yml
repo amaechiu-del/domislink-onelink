@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'shared/onelink/**'
+      - 'scripts/Prepare-StagingInfrastructure.ps1'
       - 'docs/e04-authenticated-evidence-requirements.json'
       - 'tests/onelink-authenticated-evidence.test.mjs'
       - 'package.json'
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - 'shared/onelink/**'
+      - 'scripts/Prepare-StagingInfrastructure.ps1'
       - 'docs/e04-authenticated-evidence-requirements.json'
       - 'tests/onelink-authenticated-evidence.test.mjs'
       - 'package.json'
@@ -42,7 +44,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs tests/onelink-authenticated-evidence.test.mjs tests/onelink-evidence-signature.test.mjs tests/onelink-trust-registry.test.mjs tests/onelink-bootstrap-readiness.test.mjs tests/onelink-infrastructure-plan.test.mjs
+        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs tests/onelink-authenticated-evidence.test.mjs tests/onelink-evidence-signature.test.mjs tests/onelink-trust-registry.test.mjs tests/onelink-bootstrap-readiness.test.mjs tests/onelink-infrastructure-plan.test.mjs tests/onelink-infrastructure-templates.test.mjs
       - name: Install isolated test runtime
         run: |
           echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
@@ -60,6 +62,8 @@ jobs:
           ref: a6e887e59cb6077b4dc7650c231dda07ec19f3fe
           path: registry-fixture
           persist-credentials: false
+      - name: Verify pinned Registry migration blob
+        run: test "$(git -C registry-fixture hash-object migrations/0001_initial.sql)" = eeeb0e4cbfb1857251238c75dc54bc373c4c73e7
       - name: Install Registry fixture dependencies
         run: |
           cd registry-fixture
