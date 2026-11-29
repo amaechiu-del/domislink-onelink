@@ -16,5 +16,5 @@ export async function acceptTrustRegistry(envelope,root,store,now=Date.now()){
  const old=await store.read();
  if(!old||!Number.isSafeInteger(old.version)||p.version<old.version||(p.version===old.version&&digest!==old.digest))throw Error('Registry rollback or missing checkpoint');
  if(p.version>old.version&&!await store.compareAndSet(old,{version:p.version,digest}))throw Error('Concurrent registry update');
- return {version:p.version,verify:async(envelope,at=Date.now())=>{const current=await store.read();if(current.version!==p.version||current.digest!==digest||at>=p.expiresAt)throw Error('Registry no longer current');return verifyCurrentEvidence(envelope,keys,at);}};
+ return {version:p.version,verify:async(envelope,at=Date.now())=>{const current=await store.read();if(!Number.isSafeInteger(at)||at<now||!current||current.version!==p.version||current.digest!==digest||at>=p.expiresAt)throw Error('Registry no longer current');const result=await verifyCurrentEvidence(envelope,keys,at);const after=await store.read();if(!after||after.version!==p.version||after.digest!==digest)throw Error('Registry changed during verification');return result;}};
 }
