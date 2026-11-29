@@ -37,3 +37,8 @@
 - b227daa / 7535816: actual Registry integration pinned to 5c06e9313752c4ac5432688e39d8944c9e790adb; CI pending. Cross-repository checkout may require authorized read access if private.
 - Experimental gateway branch feature/e04-token-family-isolated: scoped family primitives and SQLite tests, not mounted; no production migration. Full token persistence and family revocation transaction integration remain pending.
 - Approved gateway candidate unchanged; release authorization remains false.
+
+## D3.11 evidence
+- Run 46233313601: 24 baseline cases passed; pinned Registry checkout succeeded but npm ci failed because fixture has no lockfile. f762c99 corrects installation; independent bindings and signed audit subject tests committed, awaiting CI.
+- Experimental run 46233338265: one SQLite family test passed. Independent experimental schema, guarded D1 batch rotation and revocation, rollback and race tests added; acceptance pending.
+- No remote migration or deployment authorized. Gateway candidate unchanged.
