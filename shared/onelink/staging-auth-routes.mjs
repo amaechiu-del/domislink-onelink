@@ -64,14 +64,14 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     const session=await hash(token);
     const row=await db.prepare('SELECT t.sealed FROM onelink_registry_tokens t JOIN onelink_sessions s ON s.token_hash=t.session_hash WHERE s.token_hash=? AND s.expires_at>?').bind(session,clock()).first();
     if(!row)return response(401,'Unauthorized');
-    if(row.sealed==='rotation-in-progress')return response(409,'Refresh in progress');
+    if(row.sealed==='rotation-in-progress'||row.sealed.startsWith('rotation:'))return response(409,'Refresh in progress');
     const credentials=await vault.open(session,row.sealed);
     const body=req.method==='POST'?await req.json():undefined;
     const call=accessToken=>registryRequest({origin:registryOrigin,accessToken,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),body,fetcher});
     let result=await call(credentials.access_token);
     if(result.status===401){
       const d=await discovery();
-      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,revokeOrphan:async credentials=>{if(!await revokeDurably(credentials))throw new Error('Orphan revocation queued');},exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
+      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,revokeOrphan:async credentials=>{await revokeDurably(credentials);},exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
       if(!next)return response(401,'Reauthentication required');
       // Retry only safe reads; mutations require a new explicit request.
       if(req.method==='GET')result=await call(next.access_token);
@@ -88,7 +88,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
       // Preserve the original AAD by using a session-prefixed recovery ID.
       const id='session:'+session;
       await db.batch([
-        db.prepare("INSERT OR IGNORE INTO onelink_revocations(id,sealed,attempts,due_at) SELECT ?,sealed,0,? FROM onelink_registry_tokens WHERE session_hash=? AND sealed<>'rotation-in-progress'").bind(id,clock(),session),
+        db.prepare("INSERT OR IGNORE INTO onelink_revocations(id,sealed,attempts,due_at) SELECT ?,CASE WHEN sealed LIKE 'rotation:%' THEN substr(sealed,10) ELSE sealed END,0,? FROM onelink_registry_tokens WHERE session_hash=? AND sealed<>'rotation-in-progress'").bind(id,clock(),session),
         db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=?').bind(session),
         db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(session)
       ]);
