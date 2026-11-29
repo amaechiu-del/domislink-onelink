@@ -42,3 +42,10 @@
 - Run 46233313601: 24 baseline cases passed; pinned Registry checkout succeeded but npm ci failed because fixture has no lockfile. f762c99 corrects installation; independent bindings and signed audit subject tests committed, awaiting CI.
 - Experimental run 46233338265: one SQLite family test passed. Independent experimental schema, guarded D1 batch rotation and revocation, rollback and race tests added; acceptance pending.
 - No remote migration or deployment authorized. Gateway candidate unchanged.
+
+## D3.12 evidence
+- Exact head f762c99 run 46233417474: 23 contract cases, one local D1 recovery case, one actual pinned Registry integration case passed. Independent local bindings, reader denial, admin write and signed audit identity exercised.
+- Experimental 224ee53 run 46233448129: SQLite primitive and actual local D1 transaction tests passed.
+- 61c489c adds wrong-subject, duplicate hash rollback and rotation/revocation race coverage; CI pending.
+- Registry lock candidate workflow 25911ec on feature/e04-registry-lockfile; artifact generation and verification pending; no lockfile merged or fixture pin changed.
+- Local acceptance does not authorize remote staging, migration, cron or production. External Cloudflare checks and authenticated gateway bootstrap remain outstanding.
