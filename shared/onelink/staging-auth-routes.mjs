@@ -34,6 +34,12 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     await db.prepare('INSERT INTO onelink_sessions(token_hash,subject,expires_at) VALUES(?,?,?)').bind(await hash(token),result.subject,now+3600000).run();
     const res=response(303,null,{location:'/api/auth/session','set-cookie':sessionCookie(token)});res.headers.append('set-cookie','__Host-onelink-tx=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0');return res;
    }
+   if(req.method==='POST'&&url.pathname==='/api/auth/logout'){
+    if(req.headers.get('origin')!==redirect.origin)return response(403,'Forbidden');
+    const token=cookie(req,'__Host-onelink');
+    if(token)await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(await hash(token)).run();
+    return response(204,null,{'set-cookie':'__Host-onelink=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
+   }
    if(req.method==='GET'&&url.pathname==='/api/auth/session'){
     const token=cookie(req,'__Host-onelink');if(!token)return response(401,'Unauthorized');
     const row=await db.prepare('SELECT subject FROM onelink_sessions WHERE token_hash=? AND expires_at>?').bind(await hash(token),clock()).first();
