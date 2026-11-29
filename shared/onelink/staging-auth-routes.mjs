@@ -1,3 +1,4 @@
+import { revocationRecovery } from './revocation-recovery.mjs';
 import { ApplicationRegistry } from './application-registry.mjs';
 import { createAuthorizationRequest } from './oidc-contract.mjs';
 import { completeCallback } from './server-callback.mjs';
@@ -25,6 +26,12 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
    }catch{ok=false;}
   }
   return ok;
+ }
+ const recovery=vault?revocationRecovery({db,vault,revoke:revokeCredentials,clock}):null;
+ async function revokeDurably(credentials){
+  const id=await recovery.enqueue(credentials);
+  await recovery.drain();
+  return !await db.prepare('SELECT id FROM onelink_revocations WHERE id=?').bind(id).first();
  }
  return async function handle(req){
   const url=new URL(req.url);if(url.origin!==redirect.origin)return response(404,'Not found');
@@ -64,7 +71,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     let result=await call(credentials.access_token);
     if(result.status===401){
       const d=await discovery();
-      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,revokeOrphan:async credentials=>{if(!await revokeCredentials(credentials))throw new Error('Orphan revocation unconfirmed');},exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
+      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,revokeOrphan:async credentials=>{if(!await revokeDurably(credentials))throw new Error('Orphan revocation queued');},exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
       if(!next)return response(401,'Reauthentication required');
       // Retry only safe reads; mutations require a new explicit request.
       if(req.method==='GET')result=await call(next.access_token);
@@ -81,7 +88,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
       if(row){
         try{
           const credentials=await vault.open(session,row.sealed);
-          revoked=await revokeCredentials(credentials);
+          revoked=await revokeDurably(credentials);
         }catch{revoked=false;}
       }
     }
