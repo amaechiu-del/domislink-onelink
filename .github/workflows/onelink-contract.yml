@@ -3,12 +3,36 @@ on:
   push:
     paths:
       - 'shared/onelink/**'
+      - 'scripts/Prepare-StagingInfrastructure.ps1'
+      - 'scripts/Test-StagingInfrastructurePreparation.ps1'
+      - 'docs/e04-authenticated-evidence-requirements.json'
+      - 'tests/onelink-authenticated-evidence.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/onelink-staging-plan.test.mjs'
+      - 'tests/recovery-local-d1.mjs'
+      - 'tests/trust-checkpoint-local.mjs'
+      - 'tests/registry-cross-service.mjs'
+      - 'wrangler.recovery-test.jsonc'
+      - 'services/onelink-registry/**'
       - 'tests/onelink-*.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   pull_request:
     paths:
       - 'shared/onelink/**'
-      - 'tests/onelink-integration.test.mjs'
+      - 'scripts/Prepare-StagingInfrastructure.ps1'
+      - 'scripts/Test-StagingInfrastructurePreparation.ps1'
+      - 'docs/e04-authenticated-evidence-requirements.json'
+      - 'tests/onelink-authenticated-evidence.test.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/onelink-staging-plan.test.mjs'
+      - 'tests/recovery-local-d1.mjs'
+      - 'tests/trust-checkpoint-local.mjs'
+      - 'tests/registry-cross-service.mjs'
+      - 'wrangler.recovery-test.jsonc'
+      - 'services/onelink-registry/**'
+      - 'tests/onelink-*.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   workflow_dispatch:
 permissions:
@@ -18,8 +42,46 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs
+        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs tests/onelink-authenticated-evidence.test.mjs tests/onelink-evidence-signature.test.mjs tests/onelink-trust-registry.test.mjs tests/onelink-bootstrap-readiness.test.mjs tests/onelink-infrastructure-plan.test.mjs tests/onelink-infrastructure-templates.test.mjs
+      - name: Exercise plan-only PowerShell wrapper
+        shell: pwsh
+        run: ./scripts/Test-StagingInfrastructurePreparation.ps1
+      - name: Install isolated test runtime
+        run: |
+          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+      - name: Local workerd D1 acceptance
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test tests/recovery-local-d1.mjs tests/trust-checkpoint-local.mjs
+      - name: Checkout pinned Registry fixture
+        uses: actions/checkout@v4
+        with:
+          repository: amaechiu-del/domislink-services-registry
+          ref: a6e887e59cb6077b4dc7650c231dda07ec19f3fe
+          path: registry-fixture
+          persist-credentials: false
+      - name: Verify pinned Registry migration blob
+        run: test "$(git -C registry-fixture hash-object migrations/0001_initial.sql)" = eeeb0e4cbfb1857251238c75dc54bc373c4c73e7
+      - name: Rehearse pinned migration packaging locally
+        run: node --test tests/migration-packaging-local.mjs
+      - name: Install Registry fixture dependencies
+        run: |
+          cd registry-fixture
+          echo 'f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+      - name: Actual Registry Worker integration
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test tests/registry-cross-service.mjs

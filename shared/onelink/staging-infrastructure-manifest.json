@@ -1,0 +1,44 @@
+{
+  "mode": "plan-only",
+  "execute": false,
+  "targets": [
+    {
+      "name": "domislink-onelink-staging",
+      "main": "services/onelink-registry/src/staging-auth.mjs",
+      "database": "domislink-onelink-staging-db",
+      "binding": "AUTH_DB",
+      "databaseId": null,
+      "repository": "amaechiu-del/domislink-onelink",
+      "commit": "799cc17a84912661b8295360a496bde942ba57c0",
+      "files": [
+        [
+          "shared/onelink/d1-auth-schema.sql",
+          "2bea368b3389b45f2cfda6cc75c7a33f34eb8bdf"
+        ],
+        [
+          "shared/onelink/registry-token-schema.sql",
+          "c5a806f765d06cfa905dcc5812f516cdbe5e0a7a"
+        ],
+        [
+          "shared/onelink/revocation-recovery-schema.sql",
+          "977b5d026fd72ef11581f2fe52c72d08a226f734"
+        ]
+      ]
+    },
+    {
+      "name": "domislink-services-registry-staging",
+      "main": "src/index.js",
+      "database": "domislink-services-registry-staging-db",
+      "binding": "DB",
+      "databaseId": null,
+      "repository": "amaechiu-del/domislink-services-registry",
+      "commit": "a6e887e59cb6077b4dc7650c231dda07ec19f3fe",
+      "files": [
+        [
+          "migrations/0001_initial.sql",
+          "eeeb0e4cbfb1857251238c75dc54bc373c4c73e7"
+        ]
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "domislink-onelink-test-runtime",
+  "private": true,
+  "version": "0.0.0",
+  "devDependencies": {
+    "wrangler": "4.169.0",
+    "jose": "6.1.0"
+  }
+}
