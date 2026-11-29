@@ -184,3 +184,23 @@ test('Registry client forwards only allowed operations and preserves server auth
  await assert.rejects(()=>request('admin','GET','//evil.example'));
  await assert.rejects(()=>registryRequest({origin:'https://registry.domislink.com',accessToken:'admin',method:'GET',path:'/v1/services',fetcher}));
 });
+
+import {rotateRegistryCredentials} from '../shared/onelink/registry-server.mjs';
+test('refresh rotation permits only one exchange and fails closed on ambiguity',async()=>{
+ const {DatabaseSync:Sqlite}=await import('node:sqlite');
+ const sql=new Sqlite(':memory:');
+ sql.exec('CREATE TABLE onelink_registry_tokens(session_hash TEXT PRIMARY KEY,sealed TEXT)');
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a)})})};
+ const vault=await tokenVault(crypto.getRandomValues(new Uint8Array(32)));
+ const session='fixture',sealed=await vault.seal(session,{access_token:'old',refresh_token:'old-refresh'});
+ sql.prepare('INSERT INTO onelink_registry_tokens VALUES(?,?)').run(session,sealed);
+ let calls=0;
+ const exchange=async()=>{calls++;return {access_token:'new',refresh_token:'new-refresh'};};
+ const results=await Promise.all([1,2].map(()=>rotateRegistryCredentials({db,session,sealed,vault,exchange})));
+ assert.equal(calls,1);assert.equal(results.filter(Boolean).length,1);
+ const current=sql.prepare('SELECT sealed FROM onelink_registry_tokens').get().sealed;
+ assert.equal((await vault.open(session,current)).refresh_token,'new-refresh');
+ assert.equal(await rotateRegistryCredentials({db,session,sealed:current,vault,exchange:async()=>{throw Error('network');}}),null);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_registry_tokens').get().n,0);
+ sql.close();
+});
