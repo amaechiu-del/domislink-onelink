@@ -65,3 +65,8 @@
 - Import run 46234470317 checksum matched and 24 passed; non-fast-forward push rejected. 7114aa6 adds fetch/rebase without force.
 - d504edf run 46234497650: 39 contract/plan tests passed; missing lock prevented remaining local gates. Strengthened bookmark syntax and bootstrap evidence guards; four additional tests pending CI.
 - Structural validation does not establish ownership, bookmark existence or administrator authority. No remote execution authorized.
+
+## D3.18 evidence
+- Import run 46234555183 passed checksum and 24 tests; rebase and normal push succeeded. Lockfile-only commit 49eb0cdc3c1989d231822dd5b06dc5a238ae93f0 confirmed. Expected SHA256 2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337.
+- Fresh full locked CI required: 43 contract/plan cases plus 2 local D1/cross-service cases. No remote authorization.
+- Before staging: inspect external Cloudflare build logs read-only; refresh authenticated inventory and bookmark; separately approve disposable recovery exercise; resolve administrator bootstrap circular dependency; verify signed grants and exact callback; separately authorize migration 0005 and deployment. Production remains locked. Experimental family integration remains separate.
