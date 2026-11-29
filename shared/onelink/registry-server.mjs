@@ -26,7 +26,7 @@ export async function registryRequest({origin,accessToken,method,path,body,fetch
 
  // Consume the old encrypted credential before exchanging it. Concurrent requests
  // fail closed; ambiguous network failures require reauthentication, not replay.
-export async function rotateRegistryCredentials({db,session,sealed,vault,exchange}){
+export async function rotateRegistryCredentials({db,session,sealed,vault,exchange,revokeOrphan=async()=>{}}){
  const old=await vault.open(session,sealed);
  const claimed=await db.prepare('UPDATE onelink_registry_tokens SET sealed=? WHERE session_hash=? AND sealed=? RETURNING session_hash').bind('rotation-in-progress',session,sealed).first();
  if(!claimed)return null;
@@ -35,7 +35,8 @@ export async function rotateRegistryCredentials({db,session,sealed,vault,exchang
   if(next.refresh_token===old.refresh_token)throw new Error('Refresh token was not rotated');
   const encrypted=await vault.seal(session,next);
   const saved=await db.prepare('UPDATE onelink_registry_tokens SET sealed=? WHERE session_hash=? AND sealed=? RETURNING session_hash').bind(encrypted,session,'rotation-in-progress').first();
-  return saved?next:null;
+  if(!saved){await revokeOrphan(next);return null;}
+  return next;
  }catch{
   await db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=? AND sealed=?').bind(session,'rotation-in-progress').run();
   return null;
