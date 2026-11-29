@@ -16,6 +16,16 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
  const registry=new ApplicationRegistry([{clientId,owner:'OneLink',redirectUris:[redirectUri],allowedScopes:scopes,enabled:true}]);
  async function remote(path,options={}){const res=await fetcher(issuer+path,{...options,redirect:'error'});if(!res.ok)throw new Error('Issuer request failed');return res.json();}
  async function discovery(){const d=await remote('/.well-known/openid-configuration');if(d.issuer!==issuer)throw new Error('Issuer mismatch');for(const k of ['authorization_endpoint','token_endpoint','jwks_uri']){const u=new URL(d[k]);if(u.origin!==issuer||u.username||u.password||u.hash||u.search)throw new Error('Untrusted endpoint');}return d;}
+ async function revokeCredentials(credentials){
+  let ok=true;
+  for(const kind of ['refresh_token','access_token']){
+   try{
+    const reply=await fetcher(issuer+'/oauth/revoke',{method:'POST',redirect:'error',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,token:credentials[kind],token_type_hint:kind})});
+    if(!reply.ok)ok=false;
+   }catch{ok=false;}
+  }
+  return ok;
+ }
  return async function handle(req){
   const url=new URL(req.url);if(url.origin!==redirect.origin)return response(404,'Not found');
   try {
@@ -54,7 +64,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     let result=await call(credentials.access_token);
     if(result.status===401){
       const d=await discovery();
-      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
+      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,revokeOrphan:async credentials=>{if(!await revokeCredentials(credentials))throw new Error('Orphan revocation unconfirmed');},exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
       if(!next)return response(401,'Reauthentication required');
       // Retry only safe reads; mutations require a new explicit request.
       if(req.method==='GET')result=await call(next.access_token);
@@ -71,10 +81,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
       if(row){
         try{
           const credentials=await vault.open(session,row.sealed);
-          for(const kind of ['refresh_token','access_token']){
-            const reply=await fetcher(issuer+'/oauth/revoke',{method:'POST',redirect:'error',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,token:credentials[kind],token_type_hint:kind})});
-            if(!reply.ok)revoked=false;
-          }
+          revoked=await revokeCredentials(credentials);
         }catch{revoked=false;}
       }
     }
