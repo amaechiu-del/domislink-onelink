@@ -3,7 +3,7 @@ import { createAuthorizationRequest } from './oidc-contract.mjs';
 import { completeCallback } from './server-callback.mjs';
 import { consumeTransaction, sessionCookie } from './d1-auth.mjs';
 import { verifyIdToken } from './verify-id-token.mjs';
-import { registryRequest } from './registry-server.mjs';
+import { registryRequest, rotateRegistryCredentials } from './registry-server.mjs';
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 const response=(status,body,headers={})=>new Response(body,{status,headers:{'cache-control':'no-store','referrer-policy':'no-referrer',...headers}});
@@ -47,8 +47,18 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     const session=await hash(token);
     const row=await db.prepare('SELECT t.sealed FROM onelink_registry_tokens t JOIN onelink_sessions s ON s.token_hash=t.session_hash WHERE s.token_hash=? AND s.expires_at>?').bind(session,clock()).first();
     if(!row)return response(401,'Unauthorized');
+    if(row.sealed==='rotation-in-progress')return response(409,'Refresh in progress');
     const credentials=await vault.open(session,row.sealed);
-    const result=await registryRequest({origin:registryOrigin,accessToken:credentials.access_token,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),body:req.method==='POST'?await req.json():undefined,fetcher});
+    const body=req.method==='POST'?await req.json():undefined;
+    const call=accessToken=>registryRequest({origin:registryOrigin,accessToken,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),body,fetcher});
+    let result=await call(credentials.access_token);
+    if(result.status===401){
+      const d=await discovery();
+      const next=await rotateRegistryCredentials({db,session,sealed:row.sealed,vault,exchange:refresh_token=>remote(new URL(d.token_endpoint).pathname,{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'refresh_token',client_id:clientId,refresh_token})})});
+      if(!next)return response(401,'Reauthentication required');
+      // Retry only safe reads; mutations require a new explicit request.
+      if(req.method==='GET')result=await call(next.access_token);
+    }
     return response(result.status,await result.text(),{'content-type':'application/json'});
    }
    if(req.method==='POST'&&url.pathname==='/api/auth/logout'){
