@@ -34,4 +34,6 @@ jobs:
           git add -- package-lock.json
           git diff --cached --quiet && exit 0
           git commit -m "build: pin verified OneLink test runtime lock"
+          git fetch origin feature/e04-c31-callback-contract
+          git rebase origin/feature/e04-c31-callback-contract
           git push origin HEAD:refs/heads/feature/e04-c31-callback-contract
