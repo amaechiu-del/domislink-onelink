@@ -11,7 +11,7 @@ test('local workerd D1: logout rollback and encrypted recovery',async()=>{
  const db=platform.env.AUTH_DB;
  for(const file of ['d1-auth-schema.sql','registry-token-schema.sql','revocation-recovery-schema.sql']){
   const source=readFileSync(new URL('../shared/onelink/'+file,import.meta.url),'utf8');
-  for(const statement of source.split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(statement).run();
+  for(const statement of source.replace(/^\s*--.*$/gm,'').split(';').map(s=>s.trim()).filter(Boolean))await db.prepare(statement).run();
  }
  const vault=await tokenVault(new Uint8Array(32).fill(7));
  const token='a'.repeat(64),session=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
