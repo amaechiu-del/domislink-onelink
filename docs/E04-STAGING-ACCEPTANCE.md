@@ -49,3 +49,10 @@
 - 61c489c adds wrong-subject, duplicate hash rollback and rotation/revocation race coverage; CI pending.
 - Registry lock candidate workflow 25911ec on feature/e04-registry-lockfile; artifact generation and verification pending; no lockfile merged or fixture pin changed.
 - Local acceptance does not authorize remote staging, migration, cron or production. External Cloudflare checks and authenticated gateway bootstrap remain outstanding.
+
+## D3.14 evidence
+- Registry import e259505 run 46234215581: checksum matched, 14 tests passed, lockfile-only commit a6e887e59cb6077b4dc7650c231dda07ec19f3fe verified.
+- SHA256 f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe.
+- Experimental run 46233533863: three tests passed. Experimental gateway remains unmounted.
+- OneLink fixture pin updated to locked Registry commit; clean install and checksum enforced; latest CI pending. Root OneLink test tools still need reviewed lockfile.
+- Release blockers: external Cloudflare checks, fresh authenticated preflight, recovery restoration rehearsal, authenticated administrator bootstrap, explicit migration/deployment approval, full gateway token-family integration or explicit residual-risk decision. No remote execution authorized.
