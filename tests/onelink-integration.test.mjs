@@ -78,7 +78,7 @@ test('atomic SQL consumption and conflict-safe registration',async()=>{
  sql.exec(readFileSync(new URL('../shared/onelink/d1-auth-schema.sql',import.meta.url),'utf8'));
  sql.exec('CREATE TABLE sso_clients(client_id TEXT PRIMARY KEY,client_name TEXT,redirect_uris TEXT,allowed_scopes TEXT,enabled INTEGER,created_at TEXT)');
  const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),run:async()=>sql.prepare(q).run(...args)})})};
- sql.prepare('INSERT INTO onelink_transactions VALUES(?,?,?)').run('session','state','{"nonce":"n"}');
+ sql.prepare('INSERT INTO onelink_transactions(session_id,state,payload) VALUES(?,?,?)').run('session','state','{"nonce":"n"}');
  assert.equal(await consumeTransaction(db,{sessionId:'wrong',state:'state'}),null);
  assert.deepEqual(await consumeTransaction(db,{sessionId:'session',state:'state'}),{nonce:'n'});
  assert.equal(await consumeTransaction(db,{sessionId:'session',state:'state'}),null);
@@ -94,4 +94,15 @@ test('atomic SQL consumption and conflict-safe registration',async()=>{
 test('session cookie uses host-only security flags',()=>{
  assert.match(sessionCookie('a'.repeat(43)),/^__Host-onelink=.*; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600$/);
  assert.throws(()=>sessionCookie('bad; Domain=example.test'));
+});
+
+import { createStagingAuth } from '../shared/onelink/staging-auth-routes.mjs';
+test('staging route rejects production configuration and foreign discovery',async()=>{
+ const origin='https://domislink-onelink-staging.example.workers.dev',issuer='https://domislink-sso-registry-staging.example.workers.dev';
+ const opts={db:{},issuer,redirectUri:origin+'/api/auth/callback',clientId:'dl_registry',fetcher:async()=>Response.json({issuer,authorization_endpoint:'https://evil.test/authorize',token_endpoint:issuer+'/token',jwks_uri:issuer+'/jwks'})};
+ assert.throws(()=>createStagingAuth({...opts,issuer:'https://sso.domislink.com'}));
+ const handle=createStagingAuth(opts);
+ assert.equal((await handle(new Request(origin+'/api/auth/login'))).status,400);
+ assert.equal((await handle(new Request(origin+'/api/auth/callback?code=x&state=y'))).status,400);
+ assert.equal((await handle(new Request(origin+'/api/auth/session'))).status,401);
 });
