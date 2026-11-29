@@ -56,3 +56,7 @@
 - Experimental run 46233533863: three tests passed. Experimental gateway remains unmounted.
 - OneLink fixture pin updated to locked Registry commit; clean install and checksum enforced; latest CI pending. Root OneLink test tools still need reviewed lockfile.
 - Release blockers: external Cloudflare checks, fresh authenticated preflight, recovery restoration rehearsal, authenticated administrator bootstrap, explicit migration/deployment approval, full gateway token-family integration or explicit residual-risk decision. No remote execution authorized.
+
+## D3.15 evidence
+- Run 46234282408 verified 25 passes and Registry checksum. OneLink root test package and lock generation workflow added; import and enforcement pending.
+- Guarded staging runbook added. Cloudflare check-runs confirm both failures; root cause unavailable without dashboard logs. No restoration or bootstrap executed.
