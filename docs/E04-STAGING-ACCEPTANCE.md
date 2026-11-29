@@ -83,3 +83,6 @@ Run 46234641699 at e271e2595f9fb5214ed67822419d98a81fad87c2: 43+1+1 passed, both
 - [ ] Resolve bootstrap circular dependency with reviewed isolated bootstrap or audited offline path; verify real administrator subject/grant, real client, callback https://domislink-onelink-staging.amaechi-u.workers.dev/api/auth/callback and scopes openid profile email. Exactly one audit on registration, reader denied, repeat idempotent. No fabricated IDs or guard bypass.
 - [ ] Review experimental family integration or explicitly accept residual risk before release; offline JWTs remain valid until expiration.
 - [ ] Separate explicit approvals for migration 0005, staging deployment, and later production. No remote actions authorized by this checklist.
+
+## D4.2 baseline and authenticity requirements
+171 independently verified cases: Church 99, Registry 14, OneLink 53 (46234923811, both lock checks passed), experimental SSO 5 (46234897458). Evidence references require authenticated source retrieval, immutable artifact digest, reviewer verification of target and timestamp, and independent approval; a fixture or self-attested observed flag never authenticates evidence. Do not include credentials. Local confidential-client experiment uses synthetic single-subject client bindings, not production OIDC. New CI pending.
