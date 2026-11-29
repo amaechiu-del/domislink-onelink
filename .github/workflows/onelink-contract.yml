@@ -38,7 +38,9 @@ jobs:
       - name: Validate OneLink integration contract
         run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs
       - name: Install isolated test runtime
-        run: npm ci --no-audit --no-fund
+        run: |
+          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
       - name: Local workerd D1 acceptance
         env:
           CLOUDFLARE_API_TOKEN: ''
