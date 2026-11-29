@@ -70,3 +70,16 @@
 - Import run 46234555183 passed checksum and 24 tests; rebase and normal push succeeded. Lockfile-only commit 49eb0cdc3c1989d231822dd5b06dc5a238ae93f0 confirmed. Expected SHA256 2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337.
 - Fresh full locked CI required: 43 contract/plan cases plus 2 local D1/cross-service cases. No remote authorization.
 - Before staging: inspect external Cloudflare build logs read-only; refresh authenticated inventory and bookmark; separately approve disposable recovery exercise; resolve administrator bootstrap circular dependency; verify signed grants and exact callback; separately authorize migration 0005 and deployment. Production remains locked. Experimental family integration remains separate.
+
+## D3.19 accepted local baseline
+Run 46234641699 at e271e2595f9fb5214ed67822419d98a81fad87c2: 43+1+1 passed, both SHA256 checks OK and both npm ci commands succeeded. Historical independent baselines: Church 99 (46232552515), Registry 14 (46234215581), experimental SSO 3 (46233533863). Aggregate 161, not a single end-to-end run.
+
+## Authenticated release checklist (not authorization)
+- [ ] Verify exact gateway source aa855ca674f6f50a5752fe0c127e52c0ba159d1d and migration 0005 blob d5b70fd10e427354f20d748f5feb0338ac6414fe; clean checkout, pinned migration manifest, candidate dry-run.
+- [ ] Verify OneLink lock commit 49eb0cdc3c1989d231822dd5b06dc5a238ae93f0 SHA256 2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337 and Registry fixture a6e887e59cb6077b4dc7650c231dda07ec19f3fe SHA256 f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe.
+- [ ] Fresh authenticated inventory: domislink-sso-registry-staging-db UUID a9fbade6-42b8-45b8-9afd-0c6558a4261d, exact staging Worker, four expected ledger entries, current timestamp-linked bookmark. Historical bookmark is not fresh evidence. D1 Time Travel is in-place destructive; Free retention seven days; compare row counts, not bookmark advancement alone (https://developers.cloudflare.com/d1/reference/time-travel/).
+- [ ] Separate approval for synthetic disposable restoration rehearsal, quota check and undo evidence; never restore live staging or production for rehearsal.
+- [ ] Resolve external Cloudflare build failures using read-only logs; no retry or settings change.
+- [ ] Resolve bootstrap circular dependency with reviewed isolated bootstrap or audited offline path; verify real administrator subject/grant, real client, callback https://domislink-onelink-staging.amaechi-u.workers.dev/api/auth/callback and scopes openid profile email. Exactly one audit on registration, reader denied, repeat idempotent. No fabricated IDs or guard bypass.
+- [ ] Review experimental family integration or explicitly accept residual risk before release; offline JWTs remain valid until expiration.
+- [ ] Separate explicit approvals for migration 0005, staging deployment, and later production. No remote actions authorized by this checklist.
