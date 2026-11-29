@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "mode": "plan-only",
+  "authorization": {
+    "migration": false,
+    "restore": false,
+    "deploy": false,
+    "registration": false
+  },
+  "candidate": {
+    "commit": "aa855ca674f6f50a5752fe0c127e52c0ba159d1d",
+    "migrationBlob": "d5b70fd10e427354f20d748f5feb0338ac6414fe"
+  },
+  "target": {
+    "worker": "domislink-sso-registry-staging",
+    "database": "domislink-sso-registry-staging-db",
+    "databaseId": "a9fbade6-42b8-45b8-9afd-0c6558a4261d"
+  },
+  "requiredEvidence": [
+    "authenticatedAccount",
+    "exactDatabaseInventory",
+    "cleanCandidate",
+    "fourMigrationLedgerEntries",
+    "freshBookmarkAndTimestamp",
+    "candidateDryRun",
+    "isolatedRecoveryRehearsal",
+    "cloudflareBuildDiagnosis",
+    "verifiedAdministratorSubject",
+    "reviewedBootstrapPath",
+    "actualClientRegistration",
+    "singleAuditEvent",
+    "readerDenial",
+    "idempotentRepeat",
+    "signedGrantVerification"
+  ],
+  "bootstrap": {
+    "callback": "https://domislink-onelink-staging.amaechi-u.workers.dev/api/auth/callback",
+    "scopes": [
+      "openid",
+      "profile",
+      "email"
+    ],
+    "sequence": [
+      "read-only preflight",
+      "review isolated bootstrap design",
+      "obtain separate migration and bootstrap approvals",
+      "verify administrator identity",
+      "register real client through approved path",
+      "verify audit and grant",
+      "obtain separate deployment approval"
+    ],
+    "guardBypass": false
+  },
+  "evidence": {}
+}
