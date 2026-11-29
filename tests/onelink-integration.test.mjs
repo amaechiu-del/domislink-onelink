@@ -106,3 +106,25 @@ test('staging route rejects production configuration and foreign discovery',asyn
  assert.equal((await handle(new Request(origin+'/api/auth/callback?code=x&state=y'))).status,400);
  assert.equal((await handle(new Request(origin+'/api/auth/session'))).status,401);
 });
+
+
+import stagingWorker from '../services/onelink-registry/src/staging-auth.mjs';
+test('mounted staging worker revokes session and rejects cross-origin logout',async()=>{
+ const origin='https://domislink-onelink-staging.example.workers.dev',issuer='https://domislink-sso-registry-staging.example.workers.dev';
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(readFileSync(new URL('../shared/onelink/d1-auth-schema.sql',import.meta.url),'utf8'));
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),run:async()=>sql.prepare(q).run(...args)})})};
+ const token='a'.repeat(64),digest=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
+ sql.prepare('INSERT INTO onelink_sessions VALUES(?,?,?)').run(digest,'subject',Date.now()+60000);
+ const env={DEPLOYMENT_ENV:'staging',AUTH_DB:db,OIDC_ISSUER:issuer,OIDC_REDIRECT_URI:origin+'/api/auth/callback',OIDC_CLIENT_ID:'dl_registry'};
+ const headers={cookie:'__Host-onelink='+token};
+ const call=(path,init)=>stagingWorker.fetch(new Request(origin+path,init),env);
+ assert.equal((await call('/api/auth/session',{headers})).status,200);
+ assert.equal((await call('/api/auth/logout',{method:'POST',headers:{...headers,origin:'https://evil.test'}})).status,403);
+ assert.equal((await call('/api/auth/session',{headers})).status,200);
+ const logout=await call('/api/auth/logout',{method:'POST',headers:{...headers,origin}});
+ assert.equal(logout.status,204);assert.match(logout.headers.get('set-cookie'),/Max-Age=0/);
+ assert.equal((await call('/api/auth/session',{headers})).status,401);
+ assert.equal((await stagingWorker.fetch(new Request(origin+'/api/auth/session'),{...env,DEPLOYMENT_ENV:'production'})).status,503);
+ sql.close();
+});
