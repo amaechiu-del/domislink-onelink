@@ -60,3 +60,8 @@
 ## D3.15 evidence
 - Run 46234282408 verified 25 passes and Registry checksum. OneLink root test package and lock generation workflow added; import and enforcement pending.
 - Guarded staging runbook added. Cloudflare check-runs confirm both failures; root cause unavailable without dashboard logs. No restoration or bootstrap executed.
+
+## D3.17 evidence
+- Import run 46234470317 checksum matched and 24 passed; non-fast-forward push rejected. 7114aa6 adds fetch/rebase without force.
+- d504edf run 46234497650: 39 contract/plan tests passed; missing lock prevented remaining local gates. Strengthened bookmark syntax and bootstrap evidence guards; four additional tests pending CI.
+- Structural validation does not establish ownership, bookmark existence or administrator authority. No remote execution authorized.
