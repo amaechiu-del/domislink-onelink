@@ -3,11 +3,17 @@ on:
   push:
     paths:
       - 'shared/onelink/**'
+      - 'tests/recovery-local-d1.mjs'
+      - 'wrangler.recovery-test.jsonc'
+      - 'services/onelink-registry/**'
       - 'tests/onelink-*.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   pull_request:
     paths:
       - 'shared/onelink/**'
+      - 'tests/recovery-local-d1.mjs'
+      - 'wrangler.recovery-test.jsonc'
+      - 'services/onelink-registry/**'
       - 'tests/onelink-integration.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   workflow_dispatch:
@@ -23,3 +29,11 @@ jobs:
           node-version: '22'
       - name: Validate OneLink integration contract
         run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs
+      - name: Install isolated test runtime
+        run: npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.169.0
+      - name: Local workerd D1 acceptance
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test tests/recovery-local-d1.mjs
