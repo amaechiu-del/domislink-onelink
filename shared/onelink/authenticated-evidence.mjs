@@ -1,0 +1,9 @@
+// Structural evidence validation only; never grants authority.
+const required=['authenticatedAccount','exactDatabaseInventory','cleanCandidate','fourMigrationLedgerEntries','freshBookmarkAndTimestamp','candidateDryRun','isolatedRecoveryRehearsal','cloudflareBuildDiagnosis','verifiedAdministratorSubject','reviewedBootstrapPath','actualClientRegistration','singleAuditEvent','readerDenial','idempotentRepeat','signedGrantVerification'];
+export function validateEvidence(p,now=Date.now()){
+ if(!p||p.version!==1||p.mode!=='plan-only'||!p.authorization||Object.keys(p.authorization).sort().join(',')!=='deploy,migration,registration,restore'||Object.values(p.authorization).some(v=>v!==false)||p.candidate?.commit!=='aa855ca674f6f50a5752fe0c127e52c0ba159d1d'||p.candidate?.migrationBlob!=='d5b70fd10e427354f20d748f5feb0338ac6414fe'||p.target?.worker!=='domislink-sso-registry-staging'||p.target?.database!=='domislink-sso-registry-staging-db'||p.target?.databaseId!=='a9fbade6-42b8-45b8-9afd-0c6558a4261d'||p.bootstrap?.guardBypass!==false||p.bootstrap?.callback!=='https://domislink-onelink-staging.amaechi-u.workers.dev/api/auth/callback'||!Array.isArray(p.bootstrap.scopes)||[...p.bootstrap.scopes].sort().join(' ')!=='email openid profile')throw Error('Invalid evidence envelope');
+ if(!p.evidence||Object.keys(p.evidence).some(k=>!required.includes(k)))throw Error('Unknown evidence');
+ const missing=required.filter(k=>!Object.hasOwn(p.evidence,k));
+ for(const k of required.filter(k=>!missing.includes(k))){const e=p.evidence[k];if(!e||e.status!=='observed'||typeof e.reference!=='string'||!e.reference.trim()||!Number.isFinite(e.observedAt)||e.observedAt>now||now-e.observedAt>=86400000)throw Error('Invalid or stale evidence: '+k);}
+ return {structurallyComplete:missing.length===0,missing,authenticated:false,executionAuthorized:false};
+}
