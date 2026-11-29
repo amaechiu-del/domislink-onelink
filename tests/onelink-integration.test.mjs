@@ -264,3 +264,33 @@ test('logout winning refresh race invokes orphan cleanup',async()=>{
  assert.equal(await rotateRegistryCredentials({db,session,sealed,vault,exchange:async()=>{sql.exec('DELETE FROM onelink_registry_tokens');return next;},revokeOrphan:async c=>{orphan=c;}}),null);
  assert.deepEqual(orphan,next);sql.close();
 });
+
+test('interrupted refresh preserves encrypted prior credentials until recovery handoff',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec('CREATE TABLE onelink_registry_tokens(session_hash TEXT PRIMARY KEY,sealed TEXT)');
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a)})})};
+ const vault=await tokenVault(new Uint8Array(32).fill(9)),session='fixture',old={access_token:'old-access',refresh_token:'old-refresh'},sealed=await vault.seal(session,old);
+ sql.prepare('INSERT INTO onelink_registry_tokens VALUES(?,?)').run(session,sealed);
+ await assert.rejects(()=>rotateRegistryCredentials({db,session,sealed,vault,exchange:async()=>{
+  const marker=sql.prepare('SELECT sealed FROM onelink_registry_tokens').get().sealed;
+  assert.equal(marker,'rotation:'+sealed);
+  assert.deepEqual(await vault.open(session,marker.slice(9)),old);
+  throw Error('uncertain exchange');
+ },revokeOrphan:async()=>{throw Error('recovery unavailable');}}));
+ assert.equal(sql.prepare('SELECT sealed FROM onelink_registry_tokens').get().sealed,'rotation:'+sealed);
+ sql.close();
+});
+test('enabled staging scheduled recovery drains encrypted records',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(readFileSync(new URL('../shared/onelink/revocation-recovery-schema.sql',import.meta.url),'utf8'));
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a),all:async()=>({results:sql.prepare(q).all(...a)})})})};
+ const vault=await tokenVault(new Uint8Array(32).fill(7));
+ await revocationRecovery({db,vault,revoke:async()=>false}).enqueue({access_token:'fixture-access',refresh_token:'fixture-refresh'});
+ const original=globalThis.fetch,calls=[];
+ try{
+ globalThis.fetch=async(url,opts)=>{calls.push([url,opts.body.get('token')]);return new Response(null,{status:200});};
+ await stagingWorker.scheduled({}, {DEPLOYMENT_ENV:'staging',REVOCATION_RETRY_ENABLED:'true',AUTH_DB:db,REGISTRY_VAULT_KEY:'07'.repeat(32),OIDC_ISSUER:'https://domislink-sso-registry-staging.example.workers.dev',OIDC_CLIENT_ID:'dl_fixture'});
+ assert.equal(calls.length,2);assert.deepEqual(calls.map(x=>x[1]),['fixture-refresh','fixture-access']);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_revocations').get().n,0);
+ }finally{globalThis.fetch=original;sql.close();}
+});
