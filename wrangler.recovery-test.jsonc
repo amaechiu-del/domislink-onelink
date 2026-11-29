@@ -9,6 +9,12 @@
       "database_name": "local-recovery-only",
       "database_id": "00000000-0000-4000-8000-000000000001",
       "remote": false
+    },
+    {
+      "binding": "REGISTRY_DB",
+      "database_name": "local-registry-only",
+      "database_id": "00000000-0000-4000-8000-000000000002",
+      "remote": false
     }
   ]
 }
