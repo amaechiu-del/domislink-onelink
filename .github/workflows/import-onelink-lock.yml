@@ -1,0 +1,37 @@
+name: Import verified OneLink lock
+on:
+  push:
+    branches: [feature/e04-c31-callback-contract]
+    paths: ['.github/workflows/import-onelink-lock.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ''
+      CLOUDFLARE_ACCOUNT_ID: ''
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 46234377405 --name onelink-reviewed-lock-candidate --dir "$RUNNER_TEMP/onelink-lock"
+          cp "$RUNNER_TEMP/onelink-lock/package-lock.json" package-lock.json
+          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const p=JSON.parse(fs.readFileSync("package.json")),l=JSON.parse(fs.readFileSync("package-lock.json")); assert.equal(l.lockfileVersion,3); assert.deepEqual(l.packages[""].devDependencies,p.devDependencies); for(const [n,v] of Object.entries(l.packages)){if(n)assert.ok(v.integrity && v.resolved?.startsWith("https://registry.npmjs.org/"),n);}'
+          npm ci --no-audit --no-fund
+          node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/recovery-local-d1.mjs
+      - run: |
+          test "$GITHUB_REF" = refs/heads/feature/e04-c31-callback-contract
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package-lock.json
+          git diff --cached --quiet && exit 0
+          git commit -m "build: pin verified OneLink test runtime lock"
+          git push origin HEAD:refs/heads/feature/e04-c31-callback-contract
