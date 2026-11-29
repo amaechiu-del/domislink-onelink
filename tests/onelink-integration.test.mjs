@@ -55,3 +55,43 @@ test('server callback rejects replay, wrong session, redirect and identity nonce
  available=true;
  await assert.rejects(completeCallback({...args,verifyIdToken:async()=>({iss:issuer,aud:clientId,sub:'subject',nonce:'wrong',exp:200})}));
 });
+
+
+import { verifyIdToken } from '../shared/onelink/verify-id-token.mjs';
+import { sessionCookie, consumeTransaction, registerStagingClient } from '../shared/onelink/d1-auth.mjs';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync } from 'node:fs';
+test('real RSA signature and nonce verification',async()=>{
+ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='test';
+ const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const h=enc({alg:'RS256',kid:'test'}),p=enc({iss:'https://issuer.test',aud:'dl_test',nonce:'n',sub:'s',iat:100,exp:200});
+ const sig=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(h+'.'+p))).toString('base64url');
+ const token=h+'.'+p+'.'+sig,ctx={issuer:'https://issuer.test',audience:'dl_test',nonce:'n',now:150000,jwks:{keys:[jwk]}};
+ assert.equal((await verifyIdToken(token,ctx)).sub,'s');
+ await assert.rejects(verifyIdToken(token,{...ctx,nonce:'wrong'}));
+ await assert.rejects(verifyIdToken(h+'.'+enc({sub:'forged'})+'.'+sig,ctx));
+ await assert.rejects(verifyIdToken(token,{...ctx,now:201000}));
+});
+test('atomic SQL consumption and conflict-safe registration',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(readFileSync(new URL('../shared/onelink/d1-auth-schema.sql',import.meta.url),'utf8'));
+ sql.exec('CREATE TABLE sso_clients(client_id TEXT PRIMARY KEY,client_name TEXT,redirect_uris TEXT,allowed_scopes TEXT,enabled INTEGER,created_at TEXT)');
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),run:async()=>sql.prepare(q).run(...args)})})};
+ sql.prepare('INSERT INTO onelink_transactions VALUES(?,?,?)').run('session','state','{"nonce":"n"}');
+ assert.equal(await consumeTransaction(db,{sessionId:'wrong',state:'state'}),null);
+ assert.deepEqual(await consumeTransaction(db,{sessionId:'session',state:'state'}),{nonce:'n'});
+ assert.equal(await consumeTransaction(db,{sessionId:'session',state:'state'}),null);
+ const origin='https://domislink-onelink-staging.example.workers.dev',uri=origin+'/callback';
+ const args={clientId:'dl_test',redirectUri:uri,approvedRedirect:uri,approvedOrigin:origin,scopes:['openid','profile','email']};
+ await registerStagingClient(db,args);await registerStagingClient(db,args);
+ assert.equal(sql.prepare('SELECT count(*) AS n FROM sso_clients').get().n,1);
+ await assert.rejects(registerStagingClient(db,{...args,redirectUri:origin+'/other',approvedRedirect:origin+'/other'}));
+ await assert.rejects(registerStagingClient(db,{...args,scopes:['openid','services:write']}));
+ assert.equal(sql.prepare('SELECT redirect_uris FROM sso_clients').get().redirect_uris,JSON.stringify([uri]));
+ sql.close();
+});
+test('session cookie uses host-only security flags',()=>{
+ assert.match(sessionCookie('a'.repeat(43)),/^__Host-onelink=.*; Path=\/; Secure; HttpOnly; SameSite=Lax; Max-Age=3600$/);
+ assert.throws(()=>sessionCookie('bad; Domain=example.test'));
+});
