@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'shared/onelink/**'
+      - 'docs/e04-authenticated-evidence-requirements.json'
+      - 'tests/onelink-authenticated-evidence.test.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'tests/onelink-staging-plan.test.mjs'
@@ -15,6 +17,8 @@ on:
   pull_request:
     paths:
       - 'shared/onelink/**'
+      - 'docs/e04-authenticated-evidence-requirements.json'
+      - 'tests/onelink-authenticated-evidence.test.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'tests/onelink-staging-plan.test.mjs'
@@ -36,7 +40,7 @@ jobs:
         with:
           node-version: '22'
       - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs
+        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs tests/onelink-authenticated-evidence.test.mjs
       - name: Install isolated test runtime
         run: |
           echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
