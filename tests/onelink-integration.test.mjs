@@ -128,3 +128,39 @@ test('mounted staging worker revokes session and rejects cross-origin logout',as
  assert.equal((await stagingWorker.fetch(new Request(origin+'/api/auth/session'),{...env,DEPLOYMENT_ENV:'production'})).status,503);
  sql.close();
 });
+
+test('E04-D: mounted login callback verifies PKCE and signed nonce, rejects replay',async()=>{
+ const origin='https://domislink-onelink-staging.example.workers.dev',issuer='https://domislink-sso-registry-staging.example.workers.dev',clientId='dl_registry',redirectUri=origin+'/api/auth/callback';
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(readFileSync(new URL('../shared/onelink/d1-auth-schema.sql',import.meta.url),'utf8'));
+ const db={prepare:q=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),run:async()=>sql.prepare(q).run(...args)})})};
+ const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
+ const jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='fixture';
+ const now=Date.now(),sec=Math.floor(now/1000);let auth,exchanges=0;
+ const enc=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
+ const fetcher=async(url,opts)=>{
+  if(url===issuer+'/.well-known/openid-configuration')return Response.json({issuer,authorization_endpoint:issuer+'/oauth/authorize',token_endpoint:issuer+'/oauth/token',jwks_uri:issuer+'/jwks'});
+  if(url===issuer+'/jwks')return Response.json({keys:[jwk]});
+  assert.equal(url,issuer+'/oauth/token');exchanges++;
+  assert.equal(opts.body.get('code'),'fixture-code');
+  assert.equal(opts.body.get('redirect_uri'),redirectUri);
+  assert.equal(await pkceChallenge(opts.body.get('code_verifier')),auth.searchParams.get('code_challenge'));
+  const h=enc({alg:'RS256',kid:'fixture'}),p=enc({iss:issuer,aud:clientId,sub:'fixture-subject',nonce:auth.searchParams.get('nonce'),iat:sec,exp:sec+300});
+  const sig=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(h+'.'+p))).toString('base64url');
+  return Response.json({id_token:h+'.'+p+'.'+sig});
+ };
+ try{
+  const handle=createStagingAuth({db,issuer,redirectUri,clientId,fetcher,clock:()=>now});
+  const login=await handle(new Request(origin+'/api/auth/login'));assert.equal(login.status,302);
+  auth=new URL(login.headers.get('location'));assert.equal(auth.searchParams.get('code_challenge_method'),'S256');
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const callback=redirectUri+'?code=fixture-code&state='+auth.searchParams.get('state');
+  assert.equal((await handle(new Request(callback))).status,400);
+  const res=await handle(new Request(callback,{headers:{cookie}}));assert.equal(res.status,303);
+  const session=res.headers.getSetCookie()[0].split(';')[0];
+  const who=await handle(new Request(origin+'/api/auth/session',{headers:{cookie:session}}));
+  assert.equal(who.status,200);assert.deepEqual(await who.json(),{subject:'fixture-subject'});
+  assert.equal((await handle(new Request(callback,{headers:{cookie}}))).status,400);
+  assert.equal(exchanges,1);
+ }finally{sql.close();}
+});
