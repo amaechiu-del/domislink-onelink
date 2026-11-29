@@ -4,6 +4,7 @@ on:
     paths:
       - 'shared/onelink/**'
       - 'tests/recovery-local-d1.mjs'
+      - 'tests/registry-cross-service.mjs'
       - 'wrangler.recovery-test.jsonc'
       - 'services/onelink-registry/**'
       - 'tests/onelink-*.test.mjs'
@@ -12,6 +13,7 @@ on:
     paths:
       - 'shared/onelink/**'
       - 'tests/recovery-local-d1.mjs'
+      - 'tests/registry-cross-service.mjs'
       - 'wrangler.recovery-test.jsonc'
       - 'services/onelink-registry/**'
       - 'tests/onelink-integration.test.mjs'
@@ -37,3 +39,21 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ''
           WRANGLER_SEND_METRICS: 'false'
         run: node --test tests/recovery-local-d1.mjs
+      - name: Checkout pinned Registry fixture
+        uses: actions/checkout@v4
+        with:
+          repository: amaechiu-del/domislink-services-registry
+          ref: 5c06e9313752c4ac5432688e39d8944c9e790adb
+          path: registry-fixture
+          persist-credentials: false
+      - name: Install Registry fixture dependencies
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.169.0 jose@6
+          cd registry-fixture
+          npm ci --no-audit --no-fund
+      - name: Actual Registry Worker integration
+        env:
+          CLOUDFLARE_API_TOKEN: ''
+          CLOUDFLARE_ACCOUNT_ID: ''
+          WRANGLER_SEND_METRICS: 'false'
+        run: node --test tests/registry-cross-service.mjs
