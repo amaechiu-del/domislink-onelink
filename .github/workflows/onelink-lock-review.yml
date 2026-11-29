@@ -1,0 +1,27 @@
+name: OneLink lock review
+on:
+  push:
+    branches: [feature/e04-c31-callback-contract]
+    paths: ['package.json', '.github/workflows/onelink-lock-review.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ''
+      CLOUDFLARE_ACCOUNT_ID: ''
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/recovery-local-d1.mjs
+      - run: sha256sum package-lock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onelink-reviewed-lock-candidate
+          path: package-lock.json
