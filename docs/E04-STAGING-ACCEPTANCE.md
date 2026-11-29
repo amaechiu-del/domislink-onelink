@@ -31,3 +31,9 @@
 - Test concurrent rotation/revocation, replay, wrong client, legacy rows, and ambiguous network response on local D1.
 - Short-lived offline access JWTs remain a residual risk; evaluate introspection or revocation epoch separately.
 - No gateway migration or deployment authorized. Actual pinned Registry Worker integration remains pending.
+
+## D3.10 evidence
+- 970d20a run 46233214480: 23 contract tests and one local D1 test passed.
+- b227daa / 7535816: actual Registry integration pinned to 5c06e9313752c4ac5432688e39d8944c9e790adb; CI pending. Cross-repository checkout may require authorized read access if private.
+- Experimental gateway branch feature/e04-token-family-isolated: scoped family primitives and SQLite tests, not mounted; no production migration. Full token persistence and family revocation transaction integration remain pending.
+- Approved gateway candidate unchanged; release authorization remains false.
