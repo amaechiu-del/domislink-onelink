@@ -3,6 +3,9 @@ on:
   push:
     paths:
       - 'shared/onelink/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/onelink-staging-plan.test.mjs'
       - 'tests/recovery-local-d1.mjs'
       - 'tests/registry-cross-service.mjs'
       - 'wrangler.recovery-test.jsonc'
@@ -12,6 +15,9 @@ on:
   pull_request:
     paths:
       - 'shared/onelink/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/onelink-staging-plan.test.mjs'
       - 'tests/recovery-local-d1.mjs'
       - 'tests/registry-cross-service.mjs'
       - 'wrangler.recovery-test.jsonc'
@@ -30,9 +36,9 @@ jobs:
         with:
           node-version: '22'
       - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs
+        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs
       - name: Install isolated test runtime
-        run: npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.169.0
+        run: npm ci --no-audit --no-fund
       - name: Local workerd D1 acceptance
         env:
           CLOUDFLARE_API_TOKEN: ''
