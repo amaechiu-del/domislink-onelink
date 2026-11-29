@@ -1,0 +1,14 @@
+{
+  "name": "onelink-local-recovery-test",
+  "main": "services/onelink-registry/src/staging-auth.mjs",
+  "compatibility_date": "2025-01-09",
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "local-recovery-only",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "remote": false
+    }
+  ]
+}
