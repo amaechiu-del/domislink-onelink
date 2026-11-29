@@ -3,13 +3,15 @@ import { createAuthorizationRequest } from './oidc-contract.mjs';
 import { completeCallback } from './server-callback.mjs';
 import { consumeTransaction, sessionCookie } from './d1-auth.mjs';
 import { verifyIdToken } from './verify-id-token.mjs';
+import { registryRequest } from './registry-server.mjs';
 const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
 const hash=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),b=>b.toString(16).padStart(2,'0')).join('');
 const response=(status,body,headers={})=>new Response(body,{status,headers:{'cache-control':'no-store','referrer-policy':'no-referrer',...headers}});
 function cookie(req,name){const matches=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(name+'='));const v=matches.length===1?matches[0].slice(name.length+1):'';return /^[a-f0-9]{64}$/.test(v)?v:null;}
-export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,clock=Date.now}) {
+export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,clock=Date.now,vault,registryOrigin}) {
  const redirect=new URL(redirectUri), idp=new URL(issuer);
  if(!/^domislink-onelink-staging\.[a-z0-9-]+\.workers\.dev$/.test(redirect.hostname)||redirect.protocol!=='https:'||redirect.pathname!=='/api/auth/callback'||redirect.href!==redirect.origin+redirect.pathname||!/^domislink-sso-registry-staging\.[a-z0-9-]+\.workers\.dev$/.test(idp.hostname)||issuer!==idp.origin||idp.protocol!=='https:'||!/^dl_[A-Za-z0-9_-]+$/.test(clientId))throw new Error('Invalid staging contract');
+ if(Boolean(vault)!==Boolean(registryOrigin))throw new Error('Incomplete Registry configuration');
  const scopes=['openid','profile','email'];
  const registry=new ApplicationRegistry([{clientId,owner:'OneLink',redirectUris:[redirectUri],allowedScopes:scopes,enabled:true}]);
  async function remote(path,options={}){const res=await fetcher(issuer+path,{...options,redirect:'error'});if(!res.ok)throw new Error('Issuer request failed');return res.json();}
@@ -32,11 +34,27 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     const token=random(), now=clock();
     await db.prepare('DELETE FROM onelink_sessions WHERE expires_at<=?').bind(now).run();
     await db.prepare('INSERT INTO onelink_sessions(token_hash,subject,expires_at) VALUES(?,?,?)').bind(await hash(token),result.subject,now+3600000).run();
+    if(vault){
+      const session=await hash(token);
+      try {await db.prepare('INSERT INTO onelink_registry_tokens(session_hash,sealed) VALUES(?,?)').bind(session,await vault.seal(session,result.tokens)).run();}
+      catch(e){await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(session).run();throw e;}
+    }
     const res=response(303,null,{location:'/api/auth/session','set-cookie':sessionCookie(token)});res.headers.append('set-cookie','__Host-onelink-tx=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0');return res;
+   }
+   if(vault&&url.pathname.startsWith('/api/registry/')){
+    if(req.method==='POST'&&req.headers.get('origin')!==redirect.origin)return response(403,'Forbidden');
+    const token=cookie(req,'__Host-onelink');if(!token)return response(401,'Unauthorized');
+    const session=await hash(token);
+    const row=await db.prepare('SELECT t.sealed FROM onelink_registry_tokens t JOIN onelink_sessions s ON s.token_hash=t.session_hash WHERE s.token_hash=? AND s.expires_at>?').bind(session,clock()).first();
+    if(!row)return response(401,'Unauthorized');
+    const credentials=await vault.open(session,row.sealed);
+    const result=await registryRequest({origin:registryOrigin,accessToken:credentials.access_token,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),body:req.method==='POST'?await req.json():undefined,fetcher});
+    return response(result.status,await result.text(),{'content-type':'application/json'});
    }
    if(req.method==='POST'&&url.pathname==='/api/auth/logout'){
     if(req.headers.get('origin')!==redirect.origin)return response(403,'Forbidden');
     const token=cookie(req,'__Host-onelink');
+    if(token&&vault)await db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=?').bind(await hash(token)).run();
     if(token)await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(await hash(token)).run();
     return response(204,null,{'set-cookie':'__Host-onelink=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
    }
