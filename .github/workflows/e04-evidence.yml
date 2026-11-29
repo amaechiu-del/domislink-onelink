@@ -1,0 +1,16 @@
+name: E04 acceptance evidence
+on:
+  push:
+    paths: ['docs/E04-STAGING-ACCEPTANCE.md', '.github/workflows/e04-evidence.yml', 'package-lock.json']
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
+          grep -F '46234641699' docs/E04-STAGING-ACCEPTANCE.md
+          grep -F 'aa855ca674f6f50a5752fe0c127e52c0ba159d1d' docs/E04-STAGING-ACCEPTANCE.md
+          grep -F 'No remote actions authorized' docs/E04-STAGING-ACCEPTANCE.md
