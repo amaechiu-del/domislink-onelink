@@ -204,3 +204,23 @@ test('refresh rotation permits only one exchange and fails closed on ambiguity',
  assert.equal(sql.prepare('SELECT count(*) n FROM onelink_registry_tokens').get().n,0);
  sql.close();
 });
+
+import {revocationRecovery} from '../shared/onelink/revocation-recovery.mjs';
+test('encrypted recovery backs off, caps attempts and removes confirmed records',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ sql.exec(readFileSync(new URL('../shared/onelink/revocation-recovery-schema.sql',import.meta.url),'utf8'));
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a),all:async()=>({results:sql.prepare(q).all(...a)})})})};
+ const vault=await tokenVault(crypto.getRandomValues(new Uint8Array(32)));
+ let now=1000,calls=0,ok=false;
+ const credentials={access_token:'secret-access',refresh_token:'secret-refresh'};
+ const recovery=revocationRecovery({db,vault,clock:()=>now,revoke:async c=>{assert.deepEqual(c,credentials);calls++;return ok;}});
+ const id=await recovery.enqueue(credentials);
+ assert.ok(!sql.prepare('SELECT sealed FROM onelink_revocations').get().sealed.includes('secret'));
+ await recovery.drain();await recovery.drain();assert.equal(calls,1);
+ for(let i=1;i<5;i++){now+=60000*2**(i-1);await recovery.drain();}
+ now+=9999999;await recovery.drain();assert.equal(calls,5);
+ assert.equal(sql.prepare('SELECT attempts FROM onelink_revocations WHERE id=?').get(id).attempts,5);
+ ok=true;const second=await recovery.enqueue(credentials);await recovery.drain();
+ assert.equal(sql.prepare('SELECT id FROM onelink_revocations WHERE id=?').get(second),undefined);
+ sql.close();
+});
