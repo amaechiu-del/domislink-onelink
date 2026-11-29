@@ -50,7 +50,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.169.0 jose@6
           cd registry-fixture
-          npm ci --no-audit --no-fund
+          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
       - name: Actual Registry Worker integration
         env:
           CLOUDFLARE_API_TOKEN: ''
