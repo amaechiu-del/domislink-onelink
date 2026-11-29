@@ -84,15 +84,17 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     let revoked=true;
     if(token&&vault){
       const session=await hash(token);
-      const row=await db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=? RETURNING sealed').bind(session).first();
-      if(row){
-        try{
-          const credentials=await vault.open(session,row.sealed);
-          revoked=await revokeDurably(credentials);
-        }catch{revoked=false;}
-      }
+      // Atomically transfer the encrypted record before deleting the session.
+      // Preserve the original AAD by using a session-prefixed recovery ID.
+      const id='session:'+session;
+      await db.batch([
+        db.prepare("INSERT OR IGNORE INTO onelink_revocations(id,sealed,attempts,due_at) SELECT ?,sealed,0,? FROM onelink_registry_tokens WHERE session_hash=? AND sealed<>'rotation-in-progress'").bind(id,clock(),session),
+        db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=?').bind(session),
+        db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(session)
+      ]);
+      try{await recovery.drain();revoked=!await db.prepare('SELECT id FROM onelink_revocations WHERE id=?').bind(id).first();}catch{revoked=false;}
     }
-    if(token)await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(await hash(token)).run();
+    if(token&&!vault)await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(await hash(token)).run();
     return response(revoked?204:502,revoked?null:'Local session closed; gateway revocation unconfirmed',{'set-cookie':'__Host-onelink=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
    }
    if(req.method==='GET'&&url.pathname==='/api/auth/session'){
