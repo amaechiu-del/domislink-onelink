@@ -35,3 +35,23 @@ test('authorization request uses S256, random state and nonce', async () => {
  assert.deepEqual(validateAuthorizationCallback('https://church.domislink.com/auth/callback?code=abc&state='+request.state,request.state),{code:'abc'});
  assert.throws(()=>validateAuthorizationCallback('https://church.domislink.com/auth/callback?code=abc&state=wrong',request.state));
 });
+
+
+import { completeCallback } from '../shared/onelink/server-callback.mjs';
+test('server callback rejects replay, wrong session, redirect and identity nonce', async () => {
+ const redirectUri='https://example.test/callback', issuer='https://issuer.example.test', clientId='dl_registry';
+ const tx={state:'state',nonce:'nonce',clientId,issuer,redirectUri,expiresAt:200000,verifier:'a'.repeat(43)};
+ let available=true, exchanges=0;
+ const args={redirectUri,issuer,clientId,sessionId:'session',now:100000,callbackUrl:redirectUri+'?code=abc&state=state',
+ consume:async ({sessionId,state})=>{if(!available||sessionId!=='session'||state!=='state')return null;available=false;return tx;},
+ exchange:async()=>{exchanges++;return {id_token:'signed'};},
+ verifyIdToken:async()=>({iss:issuer,aud:clientId,sub:'subject',nonce:'nonce',exp:200})};
+ await assert.rejects(completeCallback({...args,callbackUrl:'https://evil.test/callback?code=abc&state=state'}));
+ await assert.rejects(completeCallback({...args,sessionId:'wrong'}));
+ assert.equal(exchanges,0);
+ assert.equal((await completeCallback(args)).subject,'subject');
+ await assert.rejects(completeCallback(args));
+ assert.equal(exchanges,1);
+ available=true;
+ await assert.rejects(completeCallback({...args,verifyIdToken:async()=>({iss:issuer,aud:clientId,sub:'subject',nonce:'wrong',exp:200})}));
+});
