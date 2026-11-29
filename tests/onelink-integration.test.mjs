@@ -224,3 +224,43 @@ test('encrypted recovery backs off, caps attempts and removes confirmed records'
  assert.equal(sql.prepare('SELECT id FROM onelink_revocations WHERE id=?').get(second),undefined);
  sql.close();
 });
+
+test('mounted authorization and atomic logout rollback',async()=>{
+ const sql=new DatabaseSync(':memory:');
+ for(const file of ['d1-auth-schema.sql','registry-token-schema.sql','revocation-recovery-schema.sql'])sql.exec(readFileSync(new URL('../shared/onelink/'+file,import.meta.url),'utf8'));
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a),all:async()=>({results:sql.prepare(q).all(...a)})})}),batch:async statements=>{sql.exec('BEGIN');try{for(const st of statements)await st.run();sql.exec('COMMIT');}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const origin='https://domislink-onelink-staging.example.workers.dev',issuer='https://domislink-sso-registry-staging.example.workers.dev',registryOrigin='https://domislink-services-registry-staging.example.workers.dev';
+ const vault=await tokenVault(crypto.getRandomValues(new Uint8Array(32)));
+ const token='a'.repeat(64),session=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');
+ sql.prepare('INSERT INTO onelink_sessions VALUES(?,?,?)').run(session,'fixture',Date.now()+60000);
+ const set=async role=>sql.prepare('INSERT OR REPLACE INTO onelink_registry_tokens VALUES(?,?)').run(session,await vault.seal(session,{access_token:role,refresh_token:'refresh'}));
+ await set('reader');
+ const handle=createStagingAuth({db,issuer,redirectUri:origin+'/api/auth/callback',clientId:'dl_fixture',vault,registryOrigin,fetcher:async(url,opts)=>new Response(null,{status:url.endsWith('/oauth/revoke')?503:opts.method==='POST'&&opts.headers.authorization!=='Bearer admin'?403:200})});
+ const call=(path,method='GET')=>handle(new Request(origin+path,{method,headers:{cookie:'__Host-onelink='+token,origin},body:method==='POST'&&path.includes('/registry/')?'{}':undefined}));
+ assert.equal((await call('/api/registry/services')).status,200);
+ assert.equal((await call('/api/registry/services','POST')).status,403);
+ await set('admin');assert.equal((await call('/api/registry/services','POST')).status,200);
+ sql.exec("CREATE TRIGGER fail_logout BEFORE DELETE ON onelink_sessions BEGIN SELECT RAISE(ABORT,'fixture'); END;");
+ assert.equal((await call('/api/auth/logout','POST')).status,400);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_registry_tokens').get().n,1);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_revocations').get().n,0);
+ sql.exec('DROP TRIGGER fail_logout');
+ assert.equal((await call('/api/auth/logout','POST')).status,502);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_sessions').get().n,0);
+ assert.equal(sql.prepare('SELECT count(*) n FROM onelink_revocations').get().n,1);
+ sql.close();
+});
+test('scheduled recovery ignores production and disabled staging',async()=>{
+ await stagingWorker.scheduled({}, {DEPLOYMENT_ENV:'production',REVOCATION_RETRY_ENABLED:'true',AUTH_DB:{}});
+ await stagingWorker.scheduled({}, {DEPLOYMENT_ENV:'staging',AUTH_DB:{}});
+ await assert.rejects(()=>stagingWorker.scheduled({}, {DEPLOYMENT_ENV:'staging',REVOCATION_RETRY_ENABLED:'true',AUTH_DB:{}}));
+});
+test('logout winning refresh race invokes orphan cleanup',async()=>{
+ const sql=new DatabaseSync(':memory:');sql.exec('CREATE TABLE onelink_registry_tokens(session_hash TEXT PRIMARY KEY,sealed TEXT)');
+ const db={prepare:q=>({bind:(...a)=>({first:async()=>sql.prepare(q).get(...a),run:async()=>sql.prepare(q).run(...a)})})};
+ const vault=await tokenVault(crypto.getRandomValues(new Uint8Array(32))),session='fixture',sealed=await vault.seal(session,{access_token:'old',refresh_token:'old-refresh'});
+ sql.prepare('INSERT INTO onelink_registry_tokens VALUES(?,?)').run(session,sealed);
+ const next={access_token:'new',refresh_token:'new-refresh'};let orphan;
+ assert.equal(await rotateRegistryCredentials({db,session,sealed,vault,exchange:async()=>{sql.exec('DELETE FROM onelink_registry_tokens');return next;},revokeOrphan:async c=>{orphan=c;}}),null);
+ assert.deepEqual(orphan,next);sql.close();
+});
