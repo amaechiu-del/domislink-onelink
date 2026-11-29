@@ -9,3 +9,12 @@ export async function verifyEvidenceSignature({payload,signature,keyId},trustedK
  const result=validateEvidence(JSON.parse(payload),now);
  return {...result,signatureVerified:true,executionAuthorized:false};
 }
+
+// Current trust registry is supplied independently; revoked keys never qualify.
+export async function verifyCurrentEvidence(envelope,registry,now=Date.now()){
+ if(!Number.isSafeInteger(now)||!registry||!Object.hasOwn(registry,envelope.keyId))throw Error('Unknown reviewer');
+ const entry=registry[envelope.keyId];
+ if(!entry||entry.status!=='active'||!Number.isSafeInteger(entry.notBefore)||!Number.isSafeInteger(entry.notAfter)||entry.notBefore>now||entry.notAfter<=now)throw Error('Reviewer key unavailable');
+ const result=await verifyEvidenceSignature(envelope,{[envelope.keyId]:entry.key},now);
+ return {...result,reviewerKeyCurrent:true,executionAuthorized:false};
+}
