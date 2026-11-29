@@ -72,6 +72,8 @@ jobs:
           persist-credentials: false
       - name: Verify pinned Registry migration blob
         run: test "$(git -C registry-fixture hash-object migrations/0001_initial.sql)" = eeeb0e4cbfb1857251238c75dc54bc373c4c73e7
+      - name: Rehearse pinned migration packaging locally
+        run: node --test tests/migration-packaging-local.mjs
       - name: Install Registry fixture dependencies
         run: |
           cd registry-fixture
