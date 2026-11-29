@@ -64,9 +64,22 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
    if(req.method==='POST'&&url.pathname==='/api/auth/logout'){
     if(req.headers.get('origin')!==redirect.origin)return response(403,'Forbidden');
     const token=cookie(req,'__Host-onelink');
-    if(token&&vault)await db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=?').bind(await hash(token)).run();
+    let revoked=true;
+    if(token&&vault){
+      const session=await hash(token);
+      const row=await db.prepare('DELETE FROM onelink_registry_tokens WHERE session_hash=? RETURNING sealed').bind(session).first();
+      if(row){
+        try{
+          const credentials=await vault.open(session,row.sealed);
+          for(const kind of ['refresh_token','access_token']){
+            const reply=await fetcher(issuer+'/oauth/revoke',{method:'POST',redirect:'error',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,token:credentials[kind],token_type_hint:kind})});
+            if(!reply.ok)revoked=false;
+          }
+        }catch{revoked=false;}
+      }
+    }
     if(token)await db.prepare('DELETE FROM onelink_sessions WHERE token_hash=?').bind(await hash(token)).run();
-    return response(204,null,{'set-cookie':'__Host-onelink=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
+    return response(revoked?204:502,revoked?null:'Local session closed; gateway revocation unconfirmed',{'set-cookie':'__Host-onelink=; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=0'});
    }
    if(req.method==='GET'&&url.pathname==='/api/auth/session'){
     const token=cookie(req,'__Host-onelink');if(!token)return response(401,'Unauthorized');
