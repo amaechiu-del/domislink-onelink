@@ -164,3 +164,23 @@ test('E04-D: mounted login callback verifies PKCE and signed nonce, rejects repl
   assert.equal(exchanges,1);
  }finally{sql.close();}
 });
+
+import {tokenVault,registryRequest} from '../shared/onelink/registry-server.mjs';
+test('Registry vault binds encrypted tokens to the session',async()=>{
+ const vault=await tokenVault(crypto.getRandomValues(new Uint8Array(32)));
+ const tokens={access_token:'reader-secret',refresh_token:'refresh-secret'};
+ const sealed=await vault.seal('session-a',tokens);
+ assert.ok(!sealed.includes(tokens.access_token)&&!sealed.includes(tokens.refresh_token));
+ assert.deepEqual(await vault.open('session-a',sealed),tokens);
+ await assert.rejects(()=>vault.open('session-b',sealed));
+});
+test('Registry client forwards only allowed operations and preserves server authorization',async()=>{
+ const origin='https://domislink-services-registry-staging.example.workers.dev';
+ const fetcher=async(url,opts)=>{assert.equal(opts.redirect,'error');return new Response(null,{status:opts.method==='POST'&&opts.headers.authorization!=='Bearer admin'?403:200});};
+ const request=(accessToken,method,path)=>registryRequest({origin,accessToken,method,path,fetcher});
+ assert.equal((await request('reader','GET','/v1/services')).status,200);
+ assert.equal((await request('reader','POST','/v1/services')).status,403);
+ assert.equal((await request('admin','POST','/v1/services')).status,200);
+ await assert.rejects(()=>request('admin','GET','//evil.example'));
+ await assert.rejects(()=>registryRequest({origin:'https://registry.domislink.com',accessToken:'admin',method:'GET',path:'/v1/services',fetcher}));
+});
