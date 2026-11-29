@@ -56,7 +56,6 @@ jobs:
           persist-credentials: false
       - name: Install Registry fixture dependencies
         run: |
-          npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.169.0 jose@6
           cd registry-fixture
           echo 'f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe  package-lock.json' | sha256sum -c -
           npm ci --no-audit --no-fund
