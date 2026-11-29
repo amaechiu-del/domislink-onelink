@@ -22,5 +22,8 @@ try {
   $rejected = $false
   try { & "$PSScriptRoot/Prepare-StagingInfrastructure.ps1" -InventoryPath $path | Out-Null } catch { $rejected = $true }
   if (-not $rejected) { throw 'Execution request accepted' }
+  # The expected negative native invocation leaves LASTEXITCODE nonzero.
+  # Explicit success only after every assertion above has passed.
   Write-Output 'PASS synthetic PowerShell preparation and execution rejection'
+  $global:LASTEXITCODE = 0
 } finally { Remove-Item -LiteralPath $path -Force }
