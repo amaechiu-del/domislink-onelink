@@ -9,7 +9,7 @@ export default {
   await revocationRecovery({db:env.AUTH_DB,vault,revoke:async credentials=>{
    let ok=true;
    for(const kind of ['refresh_token','access_token']){
-    try{const res=await fetch(env.OIDC_ISSUER+'/oauth/revoke',{method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.OIDC_CLIENT_ID,token:credentials[kind],token_type_hint:kind})});if(!res.ok)ok=false;}catch{ok=false;}
+    try{const res=await fetch(env.OIDC_ISSUER+'/oauth/revoke',{method:'POST',redirect:'manual',signal:AbortSignal.timeout(10000),headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.OIDC_CLIENT_ID,token:credentials[kind],token_type_hint:kind})});if(!res.ok)ok=false;}catch{ok=false;}
    }
    return ok;
   }}).drain();

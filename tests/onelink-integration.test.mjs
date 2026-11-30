@@ -176,11 +176,17 @@ test('Registry vault binds encrypted tokens to the session',async()=>{
 });
 test('Registry client forwards only allowed operations and preserves server authorization',async()=>{
  const origin='https://domislink-services-registry-staging.example.workers.dev';
- const fetcher=async(url,opts)=>{assert.equal(opts.redirect,'error');return new Response(null,{status:opts.method==='POST'&&opts.headers.authorization!=='Bearer admin'?403:200});};
+ const fetcher=async(url,opts)=>{assert.equal(opts.redirect,'manual');return new Response(null,{status:opts.method==='POST'&&opts.headers.authorization!=='Bearer admin'?403:200});};
  const request=(accessToken,method,path)=>registryRequest({origin,accessToken,method,path,fetcher});
  assert.equal((await request('reader','GET','/v1/services')).status,200);
  assert.equal((await request('reader','POST','/v1/services')).status,403);
  assert.equal((await request('admin','POST','/v1/services')).status,200);
+ assert.equal((await request('reader','GET','/v1/capabilities')).status,200);
+ await assert.rejects(()=>request('admin','POST','/v1/capabilities'));
+ await assert.rejects(registryRequest({
+   origin,accessToken:'reader',method:'GET',path:'/v1/capabilities',
+   fetcher:async()=>Response.redirect('https://different.example/')
+ }),/Unexpected Registry redirect/);
  await assert.rejects(()=>request('admin','GET','//evil.example'));
  await assert.rejects(()=>registryRequest({origin:'https://registry.domislink.com',accessToken:'admin',method:'GET',path:'/v1/services',fetcher}));
 });

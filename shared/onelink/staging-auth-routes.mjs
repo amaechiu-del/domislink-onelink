@@ -15,13 +15,13 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
  if(Boolean(vault)!==Boolean(registryOrigin))throw new Error('Incomplete Registry configuration');
  const scopes=['openid','profile','email'];
  const registry=new ApplicationRegistry([{clientId,owner:'OneLink',redirectUris:[redirectUri],allowedScopes:scopes,enabled:true}]);
- async function remote(path,options={}){const res=await fetcher(issuer+path,{...options,redirect:'error'});if(!res.ok)throw new Error('Issuer request failed');return res.json();}
+ async function remote(path,options={}){const res=await fetcher(issuer+path,{...options,redirect:'manual'});if(!res.ok)throw new Error('Issuer request failed');return res.json();}
  async function discovery(){const d=await remote('/.well-known/openid-configuration');if(d.issuer!==issuer)throw new Error('Issuer mismatch');for(const k of ['authorization_endpoint','token_endpoint','jwks_uri']){const u=new URL(d[k]);if(u.origin!==issuer||u.username||u.password||u.hash||u.search)throw new Error('Untrusted endpoint');}return d;}
  async function revokeCredentials(credentials){
   let ok=true;
   for(const kind of ['refresh_token','access_token']){
    try{
-    const reply=await fetcher(issuer+'/oauth/revoke',{method:'POST',redirect:'error',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,token:credentials[kind],token_type_hint:kind})});
+    const reply=await fetcher(issuer+'/oauth/revoke',{method:'POST',redirect:'manual',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,token:credentials[kind],token_type_hint:kind})});
     if(!reply.ok)ok=false;
    }catch{ok=false;}
   }
@@ -71,7 +71,7 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
     if(row.sealed==='rotation-in-progress'||row.sealed.startsWith('rotation:'))return response(409,'Refresh in progress');
     const credentials=await vault.open(session,row.sealed);
     const body=req.method==='POST'?await req.json():undefined;
-    const call=accessToken=>registryRequest({origin:registryOrigin,accessToken,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),body,fetcher});
+    const call=accessToken=>registryRequest({origin:registryOrigin,accessToken,method:req.method,path:url.pathname.replace('/api/registry/','/v1/'),filters:url.searchParams,body,fetcher});
     let result=await call(credentials.access_token);
     if(result.status===401){
       const d=await discovery();

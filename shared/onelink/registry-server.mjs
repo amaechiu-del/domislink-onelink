@@ -16,12 +16,30 @@ export async function tokenVault(keyBytes){
  }
  };
 }
-export async function registryRequest({origin,accessToken,method,path,body,fetcher=fetch}){
+export async function registryRequest({origin,accessToken,method,path,filters,body,fetcher=fetch}){
  const u=new URL(origin);
  if(u.protocol!=='https:'||u.origin!==origin||!/^domislink-services-registry-staging\.[a-z0-9-]+\.workers\.dev$/.test(u.hostname))throw new Error('Invalid Registry origin');
- if(!['GET','POST'].includes(method)||!(/^\/v1\/services(?:\/[a-z][a-z0-9-]{1,63})?$/.test(path)||path==='/v1/approvals')||(method==='POST'&&!['/v1/services','/v1/approvals'].includes(path)))throw new Error('Invalid Registry operation');
+ const write = path === '/v1/services' || path === '/v1/approvals';
+ const read = write || path === '/v1/capabilities' || /^\/v1\/services\/[a-z][a-z0-9-]{1,63}$/.test(path);
+ if (!(method === 'GET' && read || method === 'POST' && write)) throw new Error('Invalid Registry operation');
  if(typeof accessToken!=='string'||!accessToken||/\s/.test(accessToken))throw new Error('Invalid token');
- return fetcher(origin+path,{method,headers:{authorization:'Bearer '+accessToken,'content-type':'application/json',accept:'application/json'},body:method==='POST'?JSON.stringify(body):undefined,redirect:'error',cache:'no-store'});
+ const target = new URL(path, u);
+ if (method === 'GET' && path === '/v1/services' && filters) {
+  for (const key of ['q', 'category', 'lifecycle', 'environment', 'capability', 'limit', 'cursor']) {
+   const values = filters.getAll(key);
+   if (values.length > 1) throw new Error('Duplicate Registry filter');
+   if (values.length) target.searchParams.set(key, values[0]);
+  }
+ }
+ const result = await fetcher(target.href,{
+  method,
+  headers:{authorization:'Bearer '+accessToken,'content-type':'application/json',accept:'application/json'},
+  body:method==='POST'?JSON.stringify(body):undefined,
+  redirect:'manual',
+  cache:'no-store'
+ });
+ if (result.status >= 300 && result.status < 400) throw new Error('Unexpected Registry redirect');
+ return result;
 }
 
  // Consume the old encrypted credential before exchanging it. Concurrent requests

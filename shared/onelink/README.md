@@ -42,6 +42,10 @@ const request = await createAuthorizationRequest({
 
 The portal’s recovery link opens the Central SSO recovery form directly. The staging Worker exposes `GET /api/auth/recovery` and redirects to `/forgot-password` at the validated staging issuer. Both entry points leave account identifiers, passwords, recovery codes, and recipient selection with Central SSO. The staging redirect carries no query string, return URL, or referrer. Start a new OneLink sign-in after completing central recovery.
 
+## Registry capability discovery
+
+The staging Worker passes `GET /api/registry/capabilities` to the existing Registry over the same server-side token vault as service listing. Discovery uses `GET /api/registry/services?capability=<id>` and the existing list filters. Registry verifies the token audience and scope. The browser receives the catalog JSON and never receives the access token.
+
 ## Tests
 
 ```bash
