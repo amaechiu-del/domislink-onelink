@@ -36,6 +36,10 @@ export function createStagingAuth({db,issuer,redirectUri,clientId,fetcher=fetch,
  return async function handle(req){
   const url=new URL(req.url);if(url.origin!==redirect.origin)return response(404,'Not found');
   try {
+   if(url.pathname==='/api/auth/recovery'){
+    if(req.method!=='GET'&&req.method!=='HEAD')return response(405,'Method not allowed',{allow:'GET, HEAD'});
+    return response(303,null,{location:new URL('/forgot-password',idp).href});
+   }
    if(req.method==='GET'&&url.pathname==='/api/auth/login'){
     const d=await discovery(), tx=await createAuthorizationRequest({registry,clientId,redirectUri,issuer,scopes});
     const auth=new URL(d.authorization_endpoint);auth.search=new URL(tx.authorizationUrl).search;

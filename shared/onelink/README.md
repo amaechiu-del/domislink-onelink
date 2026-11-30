@@ -38,6 +38,10 @@ const request = await createAuthorizationRequest({
 
 **Before production:** Verify the actual discovery document's `authorization_endpoint` and use that endpoint rather than assuming `/authorize`; implement code exchange with PKCE, issuer/audience/expiry/signature validation via a vetted OIDC library, nonce verification, session management, replay protection, CSRF defenses, and refresh/logout policy. This module intentionally does not parse or trust JWTs.
 
+## Central account recovery
+
+The portal’s recovery link opens the Central SSO recovery form directly. The staging Worker exposes `GET /api/auth/recovery` and redirects to `/forgot-password` at the validated staging issuer. Both entry points leave account identifiers, passwords, recovery codes, and recipient selection with Central SSO. The staging redirect carries no query string, return URL, or referrer. Start a new OneLink sign-in after completing central recovery.
+
 ## Tests
 
 ```bash
