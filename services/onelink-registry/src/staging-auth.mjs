@@ -22,6 +22,12 @@ export default {
    if(!/^https:\/\/domislink-services-registry-staging\.[a-z0-9-]+\.workers\.dev$/.test(env.REGISTRY_ORIGIN||'')||!/^[a-fA-F0-9]{64}$/.test(env.REGISTRY_VAULT_KEY||''))throw new Error('Invalid Registry configuration');
    vault=await tokenVault(Uint8Array.from(env.REGISTRY_VAULT_KEY.match(/../g),x=>parseInt(x,16)));
   }
-  return await createStagingAuth({db:env.AUTH_DB,issuer:env.OIDC_ISSUER,redirectUri:env.OIDC_REDIRECT_URI,clientId:env.OIDC_CLIENT_ID,vault,registryOrigin:env.REGISTRY_ORIGIN})(request);
+  const handleAuth = createStagingAuth({db:env.AUTH_DB,issuer:env.OIDC_ISSUER,redirectUri:env.OIDC_REDIRECT_URI,clientId:env.OIDC_CLIENT_ID,vault,registryOrigin:env.REGISTRY_ORIGIN});
+  const url = new URL(request.url);
+  const isHubPath = url.pathname.startsWith('/engineering/') || url.pathname.startsWith('/api/engineering/v1/');
+  if (env.ENGINEERING_HUB && isHubPath && url.origin === new URL(env.OIDC_REDIRECT_URI).origin) {
+   return await env.ENGINEERING_HUB.fetch(request);
+  }
+  return await handleAuth(request);
  }catch{return new Response('Invalid staging configuration',{status:503});}
 }};
