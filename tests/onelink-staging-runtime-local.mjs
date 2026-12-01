@@ -417,8 +417,10 @@ test('three actual pinned Workers complete authorization and catalog operations 
       const tick = () => worker.scheduled({ cron: '* * * * *', scheduledTime: Date.now() });
       const row = () => oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first();
       const original = await row();
-      assert.equal(original.attempts, 0);
-      for (let attempt = 0; attempt < 5; attempt++) {
+      // Logout performs the initial recovery drain immediately.
+      assert.equal(original.attempts, 1);
+      assert.ok(original.due_at > Date.now());
+      for (let attempt = 1; attempt < 5; attempt++) {
         await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=? WHERE id=?').bind(Date.now()-1000, original.id).run();
         const before = Date.now();
         const results = await Promise.all([tick(), tick()]);
