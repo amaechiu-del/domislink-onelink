@@ -381,7 +381,9 @@ test('three actual pinned Workers complete authorization and catalog operations 
   await t.test('scheduled recovery drains due encrypted records through actual gateway', async () => {
     assert.equal(await count(oneLinkDb, 'onelink_revocations'), 1);
     await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=?').bind(Date.now()-1000).run();
-    await oneLink.dispatchScheduled();
+    const worker = await oneLink.getWorker();
+    const result = await worker.scheduled({ cron: '* * * * *', scheduledTime: Date.now() });
+    assert.equal(result.outcome, 'ok');
     assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
     assert.equal((await session(readerCookie)).status, 200);
     assert.equal((await session(adminCookie)).status, 200);
