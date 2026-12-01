@@ -168,7 +168,28 @@ test('three actual pinned Workers complete authorization and catalog operations 
       return new Response(null, { status: 502 });
     },
   });
-  const persistentOptions = { ...oneLinkOptions, d1Persist: persistentState };
+  // Inspect the installed, pinned converter rather than assuming the v4 persistence option survives conversion.
+  const probe = convertV4MiniflareOptions({ script: 'export default {}', modules: true, d1Databases: { AUTH_DB: 'onelink-local-recovery-db' }, d1Persist: persistentState });
+  const paths = (value, prefix = '') => Object.entries(value || {}).flatMap(([key, item]) => {
+    const path = prefix ? prefix + '.' + key : key;
+    return typeof item === 'object' && item !== null ? paths(item, path) : item === persistentState ? [path] : [];
+  });
+  const persistencePaths = paths(probe);
+  t.diagnostic('Pinned Miniflare persistence paths: ' + JSON.stringify(persistencePaths));
+  t.diagnostic('Pinned Miniflare option keys: ' + JSON.stringify(Object.keys(probe)));
+  assert.ok(persistencePaths.length, 'Pinned converter did not preserve the requested persistence directory');
+  const persistentOptions = convertV4MiniflareOptions({
+    script: await bundle('services/onelink-registry/src/staging-auth.mjs'), modules: true,
+    d1Databases: { AUTH_DB: 'onelink-local-recovery-db' }, d1Persist: persistentState,
+  });
+  // Copy only persistence fields from the probe; retain actual Worker bindings and transport.
+  for (const path of persistencePaths) {
+    const keys = path.split('.');
+    let cursor = oneLinkOptions;
+    for (const key of keys.slice(0,-1)) cursor = cursor[key] ??= {};
+    cursor[keys.at(-1)] = persistentState;
+  }
+  Object.assign(persistentOptions, oneLinkOptions);
   let oneLink = new Miniflare(persistentOptions);
   t.after(async () => { try { await oneLink.dispose(); } finally { await rm(persistentState, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } });
 
