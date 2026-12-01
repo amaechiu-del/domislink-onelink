@@ -83,6 +83,8 @@ test('three actual pinned Workers complete authorization and catalog operations 
   const manifest = loadSourceManifest();
   const registryRoot = resolve('registry-fixture');
   verifyLockfile(registryRoot, manifest.servicesRegistry.lockfileSha256, manifest.servicesRegistry.commit);
+  const registryStatus = execFileSync('git', ['-C', registryRoot, 'status', '--porcelain', '--untracked-files=all', '--', '.', ':(exclude)package-lock.json', ':(exclude)node_modules'], { encoding: 'utf8' }).trim();
+  assert.equal(registryStatus, '', 'Registry source contains unapproved changes');
   const migration = await readFile(resolve(registryRoot, 'migrations/0001_initial.sql'));
   assert.equal(createHash('sha1').update('blob ' + migration.length + '\0').update(migration).digest('hex'), manifest.servicesRegistry.migrationBlob);
   const registry = new Miniflare(convertV4MiniflareOptions({
