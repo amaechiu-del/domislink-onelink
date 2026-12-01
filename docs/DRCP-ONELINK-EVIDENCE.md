@@ -23,3 +23,19 @@ Git blobs were `98a9f67ef5712ecea00258cda10ddf37e11bd890` (Worker entry point), 
 The exact SSO recovery source and test blobs were `defef1bb015826df7998996e61ee6d0e3ac60284` and `44389b6d0ef289c9e18d5be5b492d52e09ebc82d`. The staged OneLink handoff and SSO password reset were exercised in their respective local Worker fixtures. Live email delivery and a hosted browser journey remain unverified.
 
 Windows, Node.js 24.22.2, pinned Wrangler 4.169.0, synthetic D1 data and mocked or local upstream services. The existing hosted CI and signed live issuer still require staging evidence. Hub forwarding used a local fixture service binding. The original hosted workflow retains its separately pinned Registry fixture. Remote deployment, migration, and release remain approval gates.
+
+## Phase 2 local staging acceptance
+
+On December 1, 2026, the OneLink review implementation `9737dbcc58cd5a181fa63b78b5e94f55847cc0ed` passed the following on Windows and Node 24.22.2.
+
+| Command | Exit | Observed result |
+|---|---:|---|
+| `npm run build --prefix frontend` | 0 | Vite emitted the existing Control Centre with the same-origin Hub link and bundled scripts and style. |
+| `node --test tests/onelink-*.test.mjs tests/central-services-control.test.mjs` | 0 | 76 passed, including native SQLite contract checks and public preview safety. |
+| `node --test tests/recovery-local-d1.mjs tests/trust-checkpoint-local.mjs tests/onelink-recovery-navigation-local.mjs tests/registry-capabilities-cross-service.mjs tests/control-centre-local.mjs` | 0 | 6 passed in local workerd and D1. |
+
+The new Control Centre fixture served the Vite page and each built browser asset through the OneLink staging Worker. It verified exact staging origin and method restrictions, no cookie forwarded to the static asset binding, anonymous session rejection, no-store session response, and a same-origin Hub link advertised to an authenticated reader. The link publishes no tenant or project information. The Hub owns project authorization. Registry ran its exact pinned integration Worker in a separate D1 database. Its broader `npm test` run passed 14 of 14, including an AI Studio synthetic assignment under the existing `ai` capability at Registry commit `38f93553ebf3e97c90adae80c31d3dcd7fefbcf4`.
+
+OneLink source blobs were `bc4eb2d9b66216f4743a4f1ab70be3abea2cb1bf` for the staging entry point, `8ed3b14104ac915037a258f85f7dcd339ab76f53` for the new fixture, and `dec4e4d02e8572b5dfd363be9e10e8af343897bb` for the hosted review workflow. The workflow is limited to the exact review branch with contents-read credentials. It uses local D1 and the pinned public Registry candidate.
+
+A hosted staging exercise still requires the approved OneLink identity D1, pristine staging host and callback, the optional `ONELINK_ASSETS` and `ENGINEERING_HUB` bindings, and the Hub's reciprocal `IDENTITY` binding to OneLink. Registry's test credentials were minted locally. The special Central SSO Registry client at `aa855ca` issues the separate audience and Registry scopes only with staging configuration and operator grants. Hosted tokens, bindings, project isolation, and browser offline and R2 behavior require their corresponding environment evidence. The local Control Centre tests used a Hub fixture for navigation. No hosted run had been observed at this point.
