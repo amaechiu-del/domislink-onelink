@@ -1,3 +1,4 @@
+import { verifyLockfile } from '../scripts/verify-lockfile.mjs';
 import { loadSourceManifest, verifyCentralSsoSource } from '../scripts/verify-unified-source.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -13,7 +14,7 @@ import { inspectStagingRegistration, stagingRegistrationTarget as target } from 
 const requireRuntime = createRequire(import.meta.resolve('wrangler'));
 const { build } = requireRuntime('esbuild');
 const { Miniflare, Response, convertV4MiniflareOptions } = requireRuntime('miniflare');
-const ssoRoot = resolve(process.env.ONELINK_SSO_REVIEW_ROOT || '../domislink-sso-candidate');
+const ssoRoot = resolve(process.env.ONELINK_SSO_REVIEW_ROOT || '../domislink-sso-reproducible');
 const expectedSSO = process.env.ONELINK_SSO_REVIEW_SHA || loadSourceManifest().centralSso.commit;
 const oneLinkOrigin = new URL(target.callback).origin;
 const registryOrigin = 'https://domislink-services-registry-staging.amaechi-u.workers.dev';
@@ -53,7 +54,7 @@ const postForm = values => ({
 });
 const count = async (db, table) => (await db.prepare('SELECT count(*) AS count FROM ' + table).first()).count;
 
-test('staging OneLink and pinned Central SSO Workers complete the authorization flow on separate local D1', async t => {
+test('three actual pinned Workers complete authorization and catalog operations on isolated local D1', async t => {
   const verifiedSource = verifyCentralSsoSource(ssoRoot, expectedSSO);
   t.diagnostic('Central SSO source ' + verifiedSource.commit);
   t.diagnostic('Central SSO independent CI ' + verifiedSource.ciRun);
@@ -79,6 +80,26 @@ test('staging OneLink and pinned Central SSO Workers complete the authorization 
   }));
   t.after(() => sso.dispose());
 
+  const manifest = loadSourceManifest();
+  const registryRoot = resolve('registry-fixture');
+  verifyLockfile(registryRoot, manifest.servicesRegistry.lockfileSha256, manifest.servicesRegistry.commit);
+  const migration = await readFile(resolve(registryRoot, 'migrations/0001_initial.sql'));
+  assert.equal(createHash('sha1').update('blob ' + migration.length + '\0').update(migration).digest('hex'), manifest.servicesRegistry.migrationBlob);
+  const registry = new Miniflare(convertV4MiniflareOptions({
+    script: await bundle('src/index.js', registryRoot), modules: true, compatibilityDate: '2025-01-09',
+    d1Databases: ['DB'],
+    bindings: { SSO_ISSUER: target.issuer, SSO_JWKS_URL: target.issuer + '/oauth/jwks', REGISTRY_AUDIENCE: target.registryAudience },
+    async outboundService(request) {
+      if (request.url === target.issuer + '/oauth/jwks' && request.method === 'GET') {
+        return sso.dispatchFetch(request.url);
+      }
+      unexpected.push(new URL(request.url).origin);
+      return new Response(null, { status: 502 });
+    },
+  }));
+  t.after(() => registry.dispose());
+  const registryDb = await registry.getD1Database('DB');
+  await apply(registryDb, resolve(registryRoot, 'migrations/0001_initial.sql'));
   let replaceAudience = false;
   const registrySubjects = [];
   const refreshTokens = new Map();
@@ -109,14 +130,17 @@ test('staging OneLink and pinned Central SSO Workers complete the authorization 
         }
         return Response.json(tokens);
       }
-      if (url.origin === registryOrigin && url.pathname === '/v1/capabilities') {
+      if (url.origin === registryOrigin) {
         const { payload } = await jwtVerify(request.headers.get('authorization').slice(7), publicKey, {
           issuer: target.issuer, audience: target.registryAudience,
         });
         registrySubjects.push(payload.sub);
         assert.equal(payload.scope, payload.sub === admin ? 'services:read services:write' : 'services:read');
         assert.deepEqual(payload.roles, payload.sub === admin ? ['domislink:services:admin'] : []);
-        return Response.json({ capabilities: ['engineering.progress'] });
+        return registry.dispatchFetch(request.url, {
+          method: request.method, headers: request.headers, redirect: 'manual',
+          ...(request.method === 'POST' ? { body: await request.text() } : {}),
+        });
       }
       unexpected.push(url.origin);
       return new Response(null, { status: 502 });
@@ -199,7 +223,7 @@ test('staging OneLink and pinned Central SSO Workers complete the authorization 
   };
   const finish = (flow, browser = flow.browser) => oneLink.dispatchFetch(flow.callback.href, { ...init, headers: authHeaders(browser) });
   const session = (cookie, origin = oneLinkOrigin) => oneLink.dispatchFetch(origin + '/api/auth/session', { ...init, headers: authHeaders(cookie) });
-  const capability = cookie => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/capabilities', { ...init, headers: authHeaders(cookie) });
+  const capability = cookie => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/services', { ...init, headers: authHeaders(cookie) });
   let adminCookie;
   let readerCookie;
 
@@ -235,9 +259,29 @@ test('staging OneLink and pinned Central SSO Workers complete the authorization 
     assert.deepEqual(await (await session(readerCookie)).json(), { subject: reader });
     assert.equal((await session(adminCookie, 'https://other.example.invalid')).status, 404);
     assert.equal((await session(adminCookie + '; ' + readerCookie)).status, 401);
-    assert.deepEqual(await (await capability(adminCookie)).json(), { capabilities: ['engineering.progress'] });
-    assert.deepEqual(await (await capability(readerCookie)).json(), { capabilities: ['engineering.progress'] });
+    assert.equal((await capability(adminCookie)).status, 200);
+    assert.equal((await capability(readerCookie)).status, 200);
     assert.deepEqual(registrySubjects, [admin, reader]);
+  });
+
+  await t.test('actual Registry authorizes gateway-issued credentials and persists exactly one audit', async () => {
+    const create = (cookie, origin = oneLinkOrigin) => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/services', {
+      method: 'POST', headers: { cookie, origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'three-worker-service', name: 'Three Worker Fixture', category: 'test' }),
+    });
+    assert.equal((await create(readerCookie)).status, 403);
+    assert.equal((await create(adminCookie, target.issuer)).status, 403);
+    assert.equal(await count(registryDb, 'services'), 0);
+    assert.equal(await create(adminCookie).then(r => r.status), 201);
+    assert.equal(await count(registryDb, 'services'), 1);
+    assert.equal(await count(registryDb, 'audit_events'), 1);
+    assert.equal((await registryDb.prepare('SELECT actor_sub FROM audit_events').first()).actor_sub, admin);
+    const detail = await oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/services/three-worker-service', { headers: authHeaders(readerCookie) });
+    assert.equal(detail.status, 200);
+    assert.equal((await registry.dispatchFetch(registryOrigin + '/v1/services')).status, 401);
+    await assert.rejects(() => oneLinkDb.prepare('SELECT * FROM audit_events').all());
+    await assert.rejects(() => registryDb.prepare('SELECT * FROM onelink_sessions').all());
+    await assert.rejects(() => ssoDb.prepare('SELECT * FROM services').all());
   });
 
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
