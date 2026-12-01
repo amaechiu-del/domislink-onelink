@@ -429,6 +429,34 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal((await session(adminCookie)).status, 200);
   });
 
+  await t.test('concurrent logout cannot resurrect a session during refresh', async () => {
+    const fresh = await finish(await begin(reader));
+    assert.equal(fresh.status, 303);
+    const raceCookie = getCookie(fresh, '__Host-onelink');
+    let enter, release;
+    const entered = new Promise(resolve => { enter = resolve; });
+    const released = new Promise(resolve => { release = resolve; });
+    refreshBarrier = { enter, release: released };
+    rejectRegistryOnce = true;
+    const pending = capability(raceCookie);
+    try {
+      await Promise.race([entered, new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('Logout barrier timeout')), 5000); timer.unref(); })]);
+      const logout = await oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
+        method: 'POST', headers: { origin: oneLinkOrigin, cookie: raceCookie },
+      });
+      assert.equal(logout.status, 204);
+      assert.equal((await session(raceCookie)).status, 401);
+    } finally {
+      refreshBarrier = undefined;
+      release();
+      const result = await pending;
+      assert.equal(result.status, 401);
+    }
+    assert.equal((await capability(raceCookie)).status, 401);
+    assert.equal((await session(adminCookie)).status, 200);
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
+  });
+
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
     const logout = origin => oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
       ...init, method: 'POST', headers: { origin, cookie: adminCookie },
