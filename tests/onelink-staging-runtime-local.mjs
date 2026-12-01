@@ -1,0 +1,262 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import test from 'node:test';
+import { SignJWT, jwtVerify } from 'jose';
+import { unstable_splitSqlQuery } from 'wrangler';
+import { inspectStagingRegistration, stagingRegistrationTarget as target } from '../scripts/inspect-staging-registration.mjs';
+
+const requireRuntime = createRequire(import.meta.resolve('wrangler'));
+const { build } = requireRuntime('esbuild');
+const { Miniflare, Response, convertV4MiniflareOptions } = requireRuntime('miniflare');
+const ssoRoot = resolve(process.env.ONELINK_SSO_REVIEW_ROOT || '../domislink-sso-candidate');
+const expectedSSO = process.env.ONELINK_SSO_REVIEW_SHA || target.referenceCandidate;
+const oneLinkOrigin = new URL(target.callback).origin;
+const registryOrigin = 'https://domislink-services-registry-staging.amaechi-u.workers.dev';
+const client = 'dl_local_contract';
+const admin = 'local-administrator';
+const reader = 'local-reader';
+const ungranted = 'local-ungranted';
+const plan = {
+  mode: 'dry-run', environment: 'staging', execute: false, administratorVerified: false,
+  registrationAuthorized: false, candidate: target.referenceCandidate,
+  worker: target.worker, database: target.database, databaseId: target.databaseId,
+  issuer: target.issuer, registryAudience: target.registryAudience, requestedRole: 'admin',
+  callback: target.callback, scopes: target.scopes, clientId: client, subject: admin,
+};
+
+async function bundle(entry, directory = process.cwd()) {
+  return (await build({
+    absWorkingDir: directory, entryPoints: [entry], format: 'esm', platform: 'browser', bundle: true, write: false,
+  })).outputFiles[0].text;
+}
+async function apply(db, file) {
+  const source = await readFile(file, 'utf8');
+  await db.batch(unstable_splitSqlQuery(source).map(sql => db.prepare(sql)));
+}
+function getCookie(response, name) {
+  const found = response.headers.getSetCookie().find(value => value.startsWith(name + '='));
+  assert.ok(found, 'Session cookie was missing');
+  assert.match(found, /Secure/);
+  assert.match(found, /HttpOnly/);
+  return found.split(';')[0];
+}
+const init = { redirect: 'manual' };
+const digest = (value, encoding = 'base64url') => createHash('sha256').update(value).digest(encoding);
+const authHeaders = session => ({ cookie: session });
+const postForm = values => ({
+  ...init, method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(values),
+});
+const count = async (db, table) => (await db.prepare('SELECT count(*) AS count FROM ' + table).first()).count;
+
+test('staging OneLink and pinned Central SSO Workers complete the authorization flow on separate local D1', async t => {
+  assert.match(expectedSSO, /^[a-f0-9]{40}$/);
+  execFileSync('git', ['-C', ssoRoot, 'cat-file', '-e', expectedSSO + '^{commit}'], { stdio: 'pipe' });
+  t.diagnostic('Central SSO source ' + expectedSSO);
+  execFileSync('git', ['-C', ssoRoot, 'diff', '--exit-code', expectedSSO, '--', 'recovered', 'migrations', 'recovery.ts', 'security.ts', 'sms.ts', 'package-lock.json'], { stdio: 'pipe' });
+
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const kid = 'local-sso-contract';
+  const unexpected = [];
+  const sso = new Miniflare(convertV4MiniflareOptions({
+    script: await bundle('recovered/index.js', ssoRoot), modules: true, compatibilityDate: '2025-01-09',
+    d1Databases: ['DB'],
+    bindings: {
+      DEPLOYMENT_ENV: 'staging', SSO_ISSUER: target.issuer, REGISTRY_OIDC_CLIENT_ID: client,
+      REGISTRY_OIDC_REDIRECT_URI: target.callback,
+      REGISTRY_ACCESS_GRANTS: JSON.stringify({ [admin]: 'admin', [reader]: 'reader' }),
+      OIDC_PRIVATE_KEY_PEM: privateKey.export({ type: 'pkcs8', format: 'pem' }),
+      OIDC_PUBLIC_KEY_PEM: publicKey.export({ type: 'spki', format: 'pem' }),
+      OIDC_KEY_ID: kid,
+    },
+    outboundService: request => {
+      unexpected.push(new URL(request.url).origin);
+      return new Response(null, { status: 502 });
+    },
+  }));
+  t.after(() => sso.dispose());
+
+  let replaceAudience = false;
+  const registrySubjects = [];
+  const refreshTokens = new Map();
+  const oneLink = new Miniflare(convertV4MiniflareOptions({
+    script: await bundle('services/onelink-registry/src/staging-auth.mjs'),
+    modules: true, compatibilityDate: '2025-01-09',
+    d1Databases: ['AUTH_DB'],
+    bindings: {
+      DEPLOYMENT_ENV: 'staging', OIDC_ISSUER: target.issuer, OIDC_REDIRECT_URI: target.callback, OIDC_CLIENT_ID: client,
+      REGISTRY_ORIGIN: registryOrigin, REGISTRY_VAULT_KEY: randomBytes(32).toString('hex'),
+    },
+    async outboundService(request) {
+      const url = new URL(request.url);
+      assert.equal(request.headers.get('cookie'), null);
+      if (url.origin === target.issuer) {
+        const response = await sso.dispatchFetch(request.url, {
+          method: request.method, headers: request.headers, redirect: 'manual',
+          ...(request.method === 'POST' ? { body: await request.text() } : {}),
+        });
+        if (url.pathname !== '/oauth/token' || !response.ok) return response;
+        const tokens = await response.json();
+        const { payload } = await jwtVerify(tokens.id_token, publicKey, { issuer: target.issuer, audience: client });
+        if (replaceAudience) {
+          tokens.id_token = await new SignJWT({ ...payload, aud: target.registryAudience })
+            .setProtectedHeader({ alg: 'RS256', kid }).sign(privateKey);
+        } else {
+          refreshTokens.set(payload.sub, tokens.refresh_token);
+        }
+        return Response.json(tokens);
+      }
+      if (url.origin === registryOrigin && url.pathname === '/v1/capabilities') {
+        const { payload } = await jwtVerify(request.headers.get('authorization').slice(7), publicKey, {
+          issuer: target.issuer, audience: target.registryAudience,
+        });
+        registrySubjects.push(payload.sub);
+        assert.equal(payload.scope, payload.sub === admin ? 'services:read services:write' : 'services:read');
+        assert.deepEqual(payload.roles, payload.sub === admin ? ['domislink:services:admin'] : []);
+        return Response.json({ capabilities: ['engineering.progress'] });
+      }
+      unexpected.push(url.origin);
+      return new Response(null, { status: 502 });
+    },
+  }));
+  t.after(() => oneLink.dispose());
+
+  const ssoDb = await sso.getD1Database('DB');
+  const oneLinkDb = await oneLink.getD1Database('AUTH_DB');
+  for (const file of ['0001_identity_users.sql', '0002_oidc_core.sql', '0003_identity_methods.sql', '0004_rate_limits.sql']) {
+    await apply(ssoDb, resolve(ssoRoot, 'migrations', file));
+  }
+  for (const file of ['d1-auth-schema.sql', 'registry-token-schema.sql', 'revocation-recovery-schema.sql']) {
+    await apply(oneLinkDb, resolve('shared/onelink', file));
+  }
+  const identities = new Map();
+  for (const subject of [admin, reader, ungranted]) {
+    const token = randomBytes(32).toString('base64url');
+    const now = new Date();
+    const expires = new Date(now.getTime() + 3600_000);
+    await ssoDb.batch([
+      ssoDb.prepare('INSERT INTO users(id,email,full_name) VALUES(?,?,?)').bind(subject, subject + '@example.invalid', subject),
+      ssoDb.prepare('INSERT INTO sso_sessions VALUES(?,?,?,?,?)').bind(subject, digest(token), subject, now.toISOString(), expires.toISOString()),
+    ]);
+    identities.set(subject, 'dl_sso_session=' + token);
+  }
+
+  const register = (subject, change = {}) => sso.dispatchFetch(target.issuer + '/admin/registry/register', {
+    ...init, method: 'POST', headers: { origin: target.issuer, 'x-domislink-intent': 'registry', cookie: identities.get(subject), ...change },
+  });
+  await t.test('dry run and actual local gateway registration are guarded and idempotent', async () => {
+    assert.equal((await inspectStagingRegistration(ssoDb, plan)).status, 'audit-schema-pending');
+    assert.equal((await register(admin)).status, 403);
+    assert.equal(await count(ssoDb, 'sso_clients'), 0);
+    await apply(ssoDb, resolve(ssoRoot, 'migrations/0005_registry_registration_audit.sql'));
+    const readOnly = await inspectStagingRegistration(ssoDb, plan);
+    assert.equal(readOnly.status, 'registration-pending');
+    assert.equal(readOnly.executionAuthorized, false);
+    assert.equal(readOnly.administratorVerified, false);
+    assert.equal(await count(ssoDb, 'sso_clients'), 0);
+    assert.equal(await count(ssoDb, 'sso_registry_registration_audit'), 0);
+    for (const changed of [
+      { execute: true }, { issuer: 'https://sso.domislink.com' }, { requestedRole: 'reader' },
+      { databaseId: '00000000-0000-4000-8000-000000000001' }, { callback: oneLinkOrigin + '/' },
+      { scopes: ['openid', 'email', 'profile', 'phone'] }, { registryAudience: 'domislink-pay' },
+    ]) await assert.rejects(inspectStagingRegistration({ prepare: () => assert.fail('invalid inputs reached storage') }, { ...plan, ...changed }));
+    assert.equal((await register(reader)).status, 403);
+    assert.equal((await register(ungranted)).status, 403);
+    assert.equal((await register(admin, { 'x-domislink-intent': 'other' })).status, 403);
+    assert.equal((await register(admin, { origin: oneLinkOrigin })).status, 403);
+    const results = await Promise.all([register(admin), register(admin)]);
+    for (const res of results) {
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { clientId: client, redirectUri: target.callback, scopes: 'openid profile email' });
+    }
+    assert.equal(await count(ssoDb, 'sso_clients'), 1);
+    assert.equal(await count(ssoDb, 'sso_registry_registration_audit'), 1);
+    assert.equal((await inspectStagingRegistration(ssoDb, plan)).status, 'registered-idempotently');
+    assert.equal((await inspectStagingRegistration(ssoDb, { ...plan, clientId: 'dl_conflicting' })).status, 'registration-conflict');
+  });
+
+  const begin = async subject => {
+    const login = await oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/login', init);
+    assert.equal(login.status, 302);
+    const auth = new URL(login.headers.get('location'));
+    assert.equal(auth.origin, target.issuer);
+    assert.equal(auth.pathname, '/oauth/authorize');
+    assert.equal(auth.searchParams.get('client_id'), client);
+    assert.equal(auth.searchParams.get('redirect_uri'), target.callback);
+    assert.equal(auth.searchParams.get('scope'), target.scopes.join(' '));
+    assert.equal(auth.searchParams.get('code_challenge_method'), 'S256');
+    assert.match(auth.searchParams.get('code_challenge'), /^[\w-]{43}$/);
+    assert.ok(auth.searchParams.get('nonce'));
+    assert.ok(auth.searchParams.get('state'));
+    const redirect = await sso.dispatchFetch(auth.href, { ...init, headers: authHeaders(identities.get(subject)) });
+    assert.equal(redirect.status, 302);
+    const callback = new URL(redirect.headers.get('location'));
+    assert.equal(callback.origin + callback.pathname, target.callback);
+    return { auth, callback, browser: getCookie(login, '__Host-onelink-tx') };
+  };
+  const finish = (flow, browser = flow.browser) => oneLink.dispatchFetch(flow.callback.href, { ...init, headers: authHeaders(browser) });
+  const session = (cookie, origin = oneLinkOrigin) => oneLink.dispatchFetch(origin + '/api/auth/session', { ...init, headers: authHeaders(cookie) });
+  const capability = cookie => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/capabilities', { ...init, headers: authHeaders(cookie) });
+  let adminCookie;
+  let readerCookie;
+
+  await t.test('PKCE, exact callback and browser binding fence state and code replay', async () => {
+    const adminFlow = await begin(admin);
+    const readerFlow = await begin(reader);
+    const unregistered = new URL(adminFlow.auth);
+    unregistered.searchParams.set('redirect_uri', oneLinkOrigin + '/wrong');
+    assert.equal((await sso.dispatchFetch(unregistered.href, { ...init, headers: authHeaders(identities.get(admin)) })).status, 400);
+    const badPKCE = await sso.dispatchFetch(target.issuer + '/oauth/token', postForm({
+      grant_type: 'authorization_code', client_id: client, redirect_uri: target.callback,
+      code: adminFlow.callback.searchParams.get('code'), code_verifier: 'a'.repeat(64),
+    }));
+    assert.equal(badPKCE.status, 400);
+    assert.equal((await finish(adminFlow, readerFlow.browser)).status, 400);
+    const outcomes = await Promise.all([finish(adminFlow), finish(adminFlow)]);
+    assert.deepEqual(outcomes.map(response => response.status).sort(), [303, 400]);
+    adminCookie = getCookie(outcomes.find(response => response.status === 303), '__Host-onelink');
+    const readerCallback = await finish(readerFlow);
+    assert.equal(readerCallback.status, 303);
+    readerCookie = getCookie(readerCallback, '__Host-onelink');
+    assert.notEqual(adminCookie, readerCookie);
+    assert.equal(await count(oneLinkDb, 'onelink_sessions'), 2);
+  });
+
+  await t.test('identity audience and separate Registry grants preserve session isolation', async () => {
+    replaceAudience = true;
+    try { assert.equal((await finish(await begin(reader))).status, 400); }
+    finally { replaceAudience = false; }
+    assert.equal((await finish(await begin(ungranted))).status, 400);
+    assert.equal(await count(oneLinkDb, 'onelink_sessions'), 2);
+    assert.deepEqual(await (await session(adminCookie)).json(), { subject: admin });
+    assert.deepEqual(await (await session(readerCookie)).json(), { subject: reader });
+    assert.equal((await session(adminCookie, 'https://other.example.invalid')).status, 404);
+    assert.equal((await session(adminCookie + '; ' + readerCookie)).status, 401);
+    assert.deepEqual(await (await capability(adminCookie)).json(), { capabilities: ['engineering.progress'] });
+    assert.deepEqual(await (await capability(readerCookie)).json(), { capabilities: ['engineering.progress'] });
+    assert.deepEqual(registrySubjects, [admin, reader]);
+  });
+
+  await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
+    const logout = origin => oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
+      ...init, method: 'POST', headers: { origin, cookie: adminCookie },
+    });
+    assert.equal((await logout(target.issuer)).status, 403);
+    assert.equal((await session(adminCookie)).status, 200);
+    const revoked = await logout(oneLinkOrigin);
+    assert.equal(revoked.status, 204);
+    assert.match(revoked.headers.get('set-cookie'), /Max-Age=0/);
+    assert.equal((await session(adminCookie)).status, 401);
+    assert.equal((await capability(adminCookie)).status, 401);
+    assert.equal((await session(readerCookie)).status, 200);
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
+    const attempt = await sso.dispatchFetch(target.issuer + '/oauth/token', postForm({
+      grant_type: 'refresh_token', client_id: client, refresh_token: refreshTokens.get(admin),
+    }));
+    assert.equal(attempt.status, 400);
+    assert.deepEqual(unexpected, []);
+  });
+});
