@@ -17,5 +17,9 @@ A standalone Vite multi-page source at `frontend/services.html` with a searchabl
 4. Allowlist monitored service origins to prevent SSRF; apply rate limits, audit all mutations, and verify webhook signatures and idempotency.
 5. Migrate from bootstrap metadata to an authenticated API only after existing OneLink/Church login and callbacks are confirmed. Preserve existing production routes and sessions.
 
+## Staging Engineering Hub discovery
+
+The existing Vite services page can be served by the isolated OneLink staging Worker through an optional `ONELINK_ASSETS` binding for the built `frontend/dist` files. The Worker limits that binding to `/services.html` and its current generated JavaScript and CSS assets. The page reveals its same-origin Engineering Hub link only after a successful OneLink session response advertises the bound Hub. The Hub checks project membership and reviewer role on its own request paths. Registry capability discovery already represents AI Studio under the existing `ai` capability and carries registry metadata only.
+
 ## Verify
 `node --test tests/central-services-control.test.mjs` from repository root. Add Vite multi-page configuration and run build checks before deploying.

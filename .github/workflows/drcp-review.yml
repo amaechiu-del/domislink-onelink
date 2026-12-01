@@ -1,0 +1,54 @@
+name: DRCP OneLink review tests
+
+on:
+  push:
+    branches: ['review/global-rapid-onelink']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-acceptance:
+    if: github.ref == 'refs/heads/review/global-rapid-onelink'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ''
+      CLOUDFLARE_ACCOUNT_ID: ''
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.2'
+      - name: Install pinned local runtime and frontend
+        run: |
+          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+      - name: Build the OneLink portal and Control Centre
+        run: npm run build --prefix frontend
+      - name: Verify OneLink contracts and local D1
+        run: |
+          node --test tests/onelink-*.test.mjs tests/central-services-control.test.mjs
+          node --test tests/recovery-local-d1.mjs tests/trust-checkpoint-local.mjs tests/onelink-recovery-navigation-local.mjs tests/control-centre-local.mjs
+      - name: Read the pinned public Registry candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: amaechiu-del/domislink-services-registry
+          ref: aa2a3680de03d5e6621bb991d388c4081cc2916d
+          path: registry-fixture
+          persist-credentials: false
+      - name: Install Registry fixture dependencies
+        working-directory: registry-fixture
+        run: |
+          echo '30894b39443db1723bc41d26b8a65a481c45e810cb1b6b77890db2c3aeed46db  package-lock.json' | sha256sum -c -
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify OneLink and Registry through separate workerd Workers
+        env:
+          REGISTRY_REVIEW_ROOT: registry-fixture
+        run: node --test tests/registry-capabilities-cross-service.mjs

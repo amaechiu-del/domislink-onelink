@@ -1,6 +1,9 @@
 import { revocationRecovery } from '../../../shared/onelink/revocation-recovery.mjs';
 import { createStagingAuth } from '../../../shared/onelink/staging-auth-routes.mjs';
 import { tokenVault } from '../../../shared/onelink/registry-server.mjs';
+
+const controlCentreAsset = /^\/assets\/(?:services-[\w-]{8}\.(?:css|js)|modulepreload-polyfill-[\w-]{8}\.js)$/;
+const engineeringLink = '</engineering/>; rel="related"';
 export default {
  async scheduled(event,env){
   if(env.DEPLOYMENT_ENV!=='staging'||env.REVOCATION_RETRY_ENABLED!=='true'||!env.AUTH_DB)return;
@@ -24,10 +27,20 @@ export default {
   }
   const handleAuth = createStagingAuth({db:env.AUTH_DB,issuer:env.OIDC_ISSUER,redirectUri:env.OIDC_REDIRECT_URI,clientId:env.OIDC_CLIENT_ID,vault,registryOrigin:env.REGISTRY_ORIGIN});
   const url = new URL(request.url);
+  const ownOrigin = url.origin === new URL(env.OIDC_REDIRECT_URI).origin;
   const isHubPath = url.pathname.startsWith('/engineering/') || url.pathname.startsWith('/api/engineering/v1/');
-  if (env.ENGINEERING_HUB && isHubPath && url.origin === new URL(env.OIDC_REDIRECT_URI).origin) {
-   return await env.ENGINEERING_HUB.fetch(request);
+  if (ownOrigin && env.ENGINEERING_HUB && isHubPath) return await env.ENGINEERING_HUB.fetch(request);
+
+  const isControlCentre = url.pathname === '/services.html' || controlCentreAsset.test(url.pathname);
+  if (ownOrigin && env.ONELINK_ASSETS && isControlCentre && ['GET', 'HEAD'].includes(request.method)) {
+   url.search = '';
+   return await env.ONELINK_ASSETS.fetch(new Request(url, {method:request.method}));
   }
-  return await handleAuth(request);
+
+  const result = await handleAuth(request);
+  if (env.ENGINEERING_HUB && url.pathname === '/api/auth/session' && request.method === 'GET' && result.ok) {
+   result.headers.set('link', engineeringLink);
+  }
+  return result;
  }catch{return new Response('Invalid staging configuration',{status:503});}
 }};
