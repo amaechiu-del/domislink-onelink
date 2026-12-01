@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ import {createStagingAuth} from '../shared/onelink/staging-auth-routes.mjs';
 import {tokenVault} from '../shared/onelink/registry-server.mjs';
 test('pinned Registry Worker enforces signed roles and records one audit',async t=>{
  const root=new URL('../registry-fixture/',import.meta.url);
- assert.equal(execFileSync('git',['-C',root.pathname,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),'a6e887e59cb6077b4dc7650c231dda07ec19f3fe');
+ assert.equal(execFileSync('git',['-C',fileURLToPath(root),'rev-parse','HEAD'],{encoding:'utf8'}).trim(),'a6e887e59cb6077b4dc7650c231dda07ec19f3fe');
  const {default:worker}=await import(new URL('src/index.js',root));
  const p=await getPlatformProxy({configPath:'wrangler.recovery-test.jsonc',persist:false,remoteBindings:false,envFiles:[]});t.after(()=>p.dispose());
  const db=p.env.AUTH_DB,registryDb=p.env.REGISTRY_DB;
