@@ -3,7 +3,8 @@ import { loadSourceManifest, verifyCentralSsoSource } from '../scripts/verify-un
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import test from 'node:test';
@@ -111,10 +112,11 @@ test('three actual pinned Workers complete authorization and catalog operations 
   const issuedAccess = new Map();
   const registrySubjects = [];
   const refreshTokens = new Map();
-  const oneLink = new Miniflare(convertV4MiniflareOptions({
+  const persistentState = await mkdtemp(resolve(tmpdir(), 'onelink-recovery-'));
+  const oneLinkOptions = convertV4MiniflareOptions({
     script: await bundle('services/onelink-registry/src/staging-auth.mjs'),
     modules: true, compatibilityDate: '2025-01-09',
-    d1Databases: ['AUTH_DB'],
+    d1Databases: ['AUTH_DB'], d1Persist: persistentState,
     bindings: {
       DEPLOYMENT_ENV: 'staging', OIDC_ISSUER: target.issuer, OIDC_REDIRECT_URI: target.callback, OIDC_CLIENT_ID: client,
       REVOCATION_RETRY_ENABLED: 'true', REGISTRY_ORIGIN: registryOrigin, REGISTRY_VAULT_KEY: randomBytes(32).toString('hex'),
@@ -165,11 +167,12 @@ test('three actual pinned Workers complete authorization and catalog operations 
       unexpected.push(url.origin);
       return new Response(null, { status: 502 });
     },
-  }));
-  t.after(() => oneLink.dispose());
+  });
+  let oneLink = new Miniflare(oneLinkOptions);
+  t.after(async () => { try { await oneLink.dispose(); } finally { await rm(persistentState, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } });
 
   const ssoDb = await sso.getD1Database('DB');
-  const oneLinkDb = await oneLink.getD1Database('AUTH_DB');
+  let oneLinkDb = await oneLink.getD1Database('AUTH_DB');
   for (const file of ['0001_identity_users.sql', '0002_oidc_core.sql', '0003_identity_methods.sql', '0004_rate_limits.sql']) {
     await apply(ssoDb, resolve(ssoRoot, 'migrations', file));
   }
@@ -380,6 +383,14 @@ test('three actual pinned Workers complete authorization and catalog operations 
 
   await t.test('scheduled recovery drains due encrypted records through actual gateway', async () => {
     assert.equal(await count(oneLinkDb, 'onelink_revocations'), 1);
+    const pendingBefore = await oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first();
+    assert.ok(pendingBefore.sealed);
+    await oneLink.dispose();
+    oneLink = new Miniflare(oneLinkOptions);
+    oneLinkDb = await oneLink.getD1Database('AUTH_DB');
+    assert.deepEqual(await oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first(), pendingBefore);
+    assert.equal((await session(readerCookie)).status, 200);
+    assert.equal((await session(adminCookie)).status, 200);
     await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=?').bind(Date.now()-1000).run();
     const worker = await oneLink.getWorker();
     const result = await worker.scheduled({ cron: '* * * * *', scheduledTime: Date.now() });
