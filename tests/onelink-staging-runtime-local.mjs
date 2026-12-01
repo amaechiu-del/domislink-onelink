@@ -103,6 +103,10 @@ test('three actual pinned Workers complete authorization and catalog operations 
   const registryDb = await registry.getD1Database('DB');
   await apply(registryDb, resolve(registryRoot, 'migrations/0001_initial.sql'));
   let replaceAudience = false;
+  let rejectRegistryOnce = false;
+  let interruptRevocation = false;
+  let refreshExchanges = 0;
+  const issuedAccess = new Map();
   const registrySubjects = [];
   const refreshTokens = new Map();
   const oneLink = new Miniflare(convertV4MiniflareOptions({
@@ -117,13 +121,17 @@ test('three actual pinned Workers complete authorization and catalog operations 
       const url = new URL(request.url);
       assert.equal(request.headers.get('cookie'), null);
       if (url.origin === target.issuer) {
+        if (interruptRevocation && url.pathname === '/oauth/revoke') return new Response(null, { status: 503 });
+        const body = request.method === 'POST' ? await request.text() : undefined;
+        if (url.pathname === '/oauth/token' && new URLSearchParams(body).get('grant_type') === 'refresh_token') refreshExchanges++;
         const response = await sso.dispatchFetch(request.url, {
           method: request.method, headers: request.headers, redirect: 'manual',
-          ...(request.method === 'POST' ? { body: await request.text() } : {}),
+          ...(body !== undefined ? { body } : {}),
         });
         if (url.pathname !== '/oauth/token' || !response.ok) return response;
         const tokens = await response.json();
-        const { payload } = await jwtVerify(tokens.id_token, publicKey, { issuer: target.issuer, audience: client });
+        const { payload } = await jwtVerify(tokens.access_token, publicKey, { issuer: target.issuer, audience: target.registryAudience });
+        issuedAccess.set(payload.sub, tokens.access_token);
         if (replaceAudience) {
           tokens.id_token = await new SignJWT({ ...payload, aud: target.registryAudience })
             .setProtectedHeader({ alg: 'RS256', kid }).sign(privateKey);
@@ -133,6 +141,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
         return Response.json(tokens);
       }
       if (url.origin === registryOrigin) {
+        if (rejectRegistryOnce) { rejectRegistryOnce = false; return new Response(null, { status: 401 }); }
         const { payload } = await jwtVerify(request.headers.get('authorization').slice(7), publicKey, {
           issuer: target.issuer, audience: target.registryAudience,
         });
@@ -324,6 +333,42 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal(await count(registryDb, 'audit_events'), 2);
   });
 
+  await t.test('safe read rotates real gateway credentials after Registry rejection', async () => {
+    const old = refreshTokens.get(reader);
+    const access = issuedAccess.get(reader);
+    const before = refreshExchanges;
+    rejectRegistryOnce = true;
+    assert.equal((await capability(readerCookie)).status, 200);
+    assert.equal(refreshExchanges, before + 1);
+    assert.notEqual(refreshTokens.get(reader), old);
+    assert.notEqual(issuedAccess.get(reader), access);
+    const replay = await sso.dispatchFetch(target.issuer + '/oauth/token', postForm({
+      grant_type: 'refresh_token', client_id: client, refresh_token: old,
+    }));
+    assert.equal(replay.status, 400);
+    assert.equal((await session(adminCookie)).status, 200);
+  });
+
+  await t.test('interrupted gateway revocation persists encrypted recovery and closes local session', async () => {
+    interruptRevocation = true;
+    try {
+      const response = await oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
+        method: 'POST', headers: { origin: oneLinkOrigin, cookie: readerCookie },
+      });
+      assert.equal(response.status, 502);
+      assert.equal((await session(readerCookie)).status, 401);
+      assert.equal((await capability(readerCookie)).status, 401);
+      const row = await oneLinkDb.prepare('SELECT sealed FROM onelink_revocations').first();
+      assert.ok(row);
+      assert.ok(!row.sealed.includes(refreshTokens.get(reader)));
+      assert.ok(!row.sealed.includes(issuedAccess.get(reader)));
+      assert.equal((await session(adminCookie)).status, 200);
+    } finally { interruptRevocation = false; }
+    const fresh = await finish(await begin(reader));
+    assert.equal(fresh.status, 303);
+    readerCookie = getCookie(fresh, '__Host-onelink');
+  });
+
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
     const logout = origin => oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
       ...init, method: 'POST', headers: { origin, cookie: adminCookie },
@@ -336,7 +381,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal((await session(adminCookie)).status, 401);
     assert.equal((await capability(adminCookie)).status, 401);
     assert.equal((await session(readerCookie)).status, 200);
-    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 1);
     const attempt = await sso.dispatchFetch(target.issuer + '/oauth/token', postForm({
       grant_type: 'refresh_token', client_id: client, refresh_token: refreshTokens.get(admin),
     }));
