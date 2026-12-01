@@ -400,6 +400,45 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal((await session(adminCookie)).status, 200);
   });
 
+  await t.test('scheduled recovery enforces backoff, exclusive claims and five-attempt exhaustion', async () => {
+    const fresh = await finish(await begin(reader));
+    assert.equal(fresh.status, 303);
+    const retryCookie = getCookie(fresh, '__Host-onelink');
+    interruptRevocation = true;
+    try {
+      const logout = await oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
+        method: 'POST', headers: { origin: oneLinkOrigin, cookie: retryCookie },
+      });
+      assert.equal(logout.status, 502);
+      const worker = await oneLink.getWorker();
+      const tick = () => worker.scheduled({ cron: '* * * * *', scheduledTime: Date.now() });
+      const row = () => oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first();
+      const original = await row();
+      assert.equal(original.attempts, 0);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=? WHERE id=?').bind(Date.now()-1000, original.id).run();
+        const before = Date.now();
+        const results = await Promise.all([tick(), tick()]);
+        assert.ok(results.every(result => result.outcome === 'ok'));
+        const current = await row();
+        assert.equal(current.attempts, attempt + 1);
+        assert.equal(current.sealed, original.sealed);
+        assert.ok(current.due_at >= before + 60000 * 2 ** attempt);
+        await tick();
+        assert.deepEqual(await row(), current);
+      }
+      await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=? WHERE id=?').bind(Date.now()-1000, original.id).run();
+      const exhausted = await row();
+      interruptRevocation = false;
+      await tick();
+      assert.deepEqual(await row(), exhausted);
+      assert.equal((await session(retryCookie)).status, 401);
+      assert.equal((await session(adminCookie)).status, 200);
+      // Remove only this exhausted synthetic fixture so later tests remain independent.
+      await oneLinkDb.prepare('DELETE FROM onelink_revocations WHERE id=? AND attempts=5').bind(original.id).run();
+    } finally { interruptRevocation = false; }
+  });
+
   await t.test('mutation rejected by Registry is not automatically retried after refresh', async () => {
     const before = refreshExchanges;
     const audits = await count(registryDb, 'audit_events');
