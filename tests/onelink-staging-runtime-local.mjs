@@ -115,7 +115,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
     d1Databases: ['AUTH_DB'],
     bindings: {
       DEPLOYMENT_ENV: 'staging', OIDC_ISSUER: target.issuer, OIDC_REDIRECT_URI: target.callback, OIDC_CLIENT_ID: client,
-      REGISTRY_ORIGIN: registryOrigin, REGISTRY_VAULT_KEY: randomBytes(32).toString('hex'),
+      REVOCATION_RETRY_ENABLED: 'true', REGISTRY_ORIGIN: registryOrigin, REGISTRY_VAULT_KEY: randomBytes(32).toString('hex'),
     },
     async outboundService(request) {
       const url = new URL(request.url);
@@ -369,6 +369,33 @@ test('three actual pinned Workers complete authorization and catalog operations 
     readerCookie = getCookie(fresh, '__Host-onelink');
   });
 
+  await t.test('scheduled recovery drains due encrypted records through actual gateway', async () => {
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 1);
+    await oneLinkDb.prepare('UPDATE onelink_revocations SET due_at=?').bind(Date.now()-1000).run();
+    await oneLink.dispatchScheduled();
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
+    assert.equal((await session(readerCookie)).status, 200);
+    assert.equal((await session(adminCookie)).status, 200);
+  });
+
+  await t.test('mutation rejected by Registry is not automatically retried after refresh', async () => {
+    const before = refreshExchanges;
+    const audits = await count(registryDb, 'audit_events');
+    const services = await count(registryDb, 'services');
+    const request = () => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/services', {
+      method: 'POST', headers: { cookie: adminCookie, origin: oneLinkOrigin, 'content-type': 'application/json' },
+      body: JSON.stringify({ id: 'explicit-retry-service', name: 'Explicit Retry', category: 'test' }),
+    });
+    rejectRegistryOnce = true;
+    assert.equal((await request()).status, 401);
+    assert.equal(refreshExchanges, before + 1);
+    assert.equal(await count(registryDb, 'services'), services);
+    assert.equal(await count(registryDb, 'audit_events'), audits);
+    assert.equal((await request()).status, 201);
+    assert.equal(await count(registryDb, 'services'), services + 1);
+    assert.equal(await count(registryDb, 'audit_events'), audits + 1);
+  });
+
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
     const logout = origin => oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
       ...init, method: 'POST', headers: { origin, cookie: adminCookie },
@@ -381,7 +408,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal((await session(adminCookie)).status, 401);
     assert.equal((await capability(adminCookie)).status, 401);
     assert.equal((await session(readerCookie)).status, 200);
-    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 1);
+    assert.equal(await count(oneLinkDb, 'onelink_revocations'), 0);
     const attempt = await sso.dispatchFetch(target.issuer + '/oauth/token', postForm({
       grant_type: 'refresh_token', client_id: client, refresh_token: refreshTokens.get(admin),
     }));
