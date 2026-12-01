@@ -284,6 +284,44 @@ test('three actual pinned Workers complete authorization and catalog operations 
     await assert.rejects(() => ssoDb.prepare('SELECT * FROM services').all());
   });
 
+  await t.test('actual Registry rejects invalid cryptographic credentials', async () => {
+    const { privateKey: foreignKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const issue = (issuer, audience, expiry, key, scope = 'services:read') =>
+      new SignJWT({ scope, roles: [] }).setProtectedHeader({ alg: 'RS256', kid })
+        .setIssuer(issuer).setAudience(audience).setSubject(reader).setExpirationTime(expiry).sign(key);
+    const call = token => registry.dispatchFetch(registryOrigin + '/v1/services', {
+      headers: { authorization: 'Bearer ' + token },
+    });
+    for (const token of [
+      await issue(target.issuer, target.registryAudience, '5m', foreignKey),
+      await issue('https://foreign.example.invalid', target.registryAudience, '5m', privateKey),
+      await issue(target.issuer, 'foreign-application', '5m', privateKey),
+      await issue(target.issuer, target.registryAudience, Math.floor(Date.now()/1000)-60, privateKey),
+      'malformed.token.value',
+    ]) assert.equal((await call(token)).status, 401);
+    assert.equal((await call(await issue(target.issuer, target.registryAudience, '5m', privateKey, 'openid'))).status, 403);
+    assert.equal(await count(registryDb, 'services'), 1);
+    assert.equal(await count(registryDb, 'audit_events'), 1);
+  });
+
+  await t.test('approval authorization and duplicate service writes preserve audit integrity', async () => {
+    const request = (cookie, path, method, body) => oneLink.dispatchFetch(oneLinkOrigin + '/api/registry/' + path, {
+      method, headers: { cookie, origin: oneLinkOrigin, 'content-type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    const approval = { serviceId: 'three-worker-service', clientId: 'dl_fixture', scopes: ['services:read'] };
+    assert.equal((await request(readerCookie, 'approvals', 'GET')).status, 403);
+    assert.equal((await request(readerCookie, 'approvals', 'POST', approval)).status, 403);
+    assert.equal(await count(registryDb, 'integration_approvals'), 0);
+    assert.equal((await request(adminCookie, 'services', 'POST', { id: 'three-worker-service', name: 'Duplicate', category: 'test' })).status, 500);
+    assert.equal(await count(registryDb, 'services'), 1);
+    assert.equal(await count(registryDb, 'audit_events'), 1);
+    assert.equal((await request(adminCookie, 'approvals', 'POST', approval)).status, 201);
+    assert.equal((await request(adminCookie, 'approvals', 'GET')).status, 200);
+    assert.equal(await count(registryDb, 'integration_approvals'), 1);
+    assert.equal(await count(registryDb, 'audit_events'), 2);
+  });
+
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
     const logout = origin => oneLink.dispatchFetch(oneLinkOrigin + '/api/auth/logout', {
       ...init, method: 'POST', headers: { origin, cookie: adminCookie },
