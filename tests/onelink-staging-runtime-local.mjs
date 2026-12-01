@@ -106,6 +106,8 @@ test('three actual pinned Workers complete authorization and catalog operations 
   let rejectRegistryOnce = false;
   let interruptRevocation = false;
   let refreshExchanges = 0;
+  let refreshBarrier;
+  let rejectRegistryReads = false;
   const issuedAccess = new Map();
   const registrySubjects = [];
   const refreshTokens = new Map();
@@ -123,7 +125,13 @@ test('three actual pinned Workers complete authorization and catalog operations 
       if (url.origin === target.issuer) {
         if (interruptRevocation && url.pathname === '/oauth/revoke') return new Response(null, { status: 503 });
         const body = request.method === 'POST' ? await request.text() : undefined;
-        if (url.pathname === '/oauth/token' && new URLSearchParams(body).get('grant_type') === 'refresh_token') refreshExchanges++;
+        if (url.pathname === '/oauth/token' && new URLSearchParams(body).get('grant_type') === 'refresh_token') {
+          refreshExchanges++;
+          if (refreshBarrier) {
+            refreshBarrier.enter();
+            await refreshBarrier.release;
+          }
+        }
         const response = await sso.dispatchFetch(request.url, {
           method: request.method, headers: request.headers, redirect: 'manual',
           ...(body !== undefined ? { body } : {}),
@@ -141,6 +149,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
         return Response.json(tokens);
       }
       if (url.origin === registryOrigin) {
+        if (rejectRegistryReads && request.method === 'GET') return new Response(null, { status: 401 });
         if (rejectRegistryOnce) { rejectRegistryOnce = false; return new Response(null, { status: 401 }); }
         const { payload } = await jwtVerify(request.headers.get('authorization').slice(7), publicKey, {
           issuer: target.issuer, audience: target.registryAudience,
@@ -394,6 +403,30 @@ test('three actual pinned Workers complete authorization and catalog operations 
     assert.equal((await request()).status, 201);
     assert.equal(await count(registryDb, 'services'), services + 1);
     assert.equal(await count(registryDb, 'audit_events'), audits + 1);
+  });
+
+  await t.test('concurrent reads cannot exchange the same refresh credential twice', async () => {
+    let enter, release;
+    const entered = new Promise(resolve => { enter = resolve; });
+    const released = new Promise(resolve => { release = resolve; });
+    refreshBarrier = { enter, release: released };
+    const before = refreshExchanges;
+    rejectRegistryReads = true;
+    const first = capability(readerCookie);
+    let second;
+    try {
+      await Promise.race([entered, new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('Refresh barrier timeout')), 5000); timer.unref(); })]);
+      second = await capability(readerCookie);
+      assert.equal(second.status, 409);
+      assert.equal(refreshExchanges, before + 1);
+    } finally {
+      rejectRegistryReads = false;
+      refreshBarrier = undefined;
+      release();
+      const result = await first;
+      assert.equal(result.status, 200);
+    }
+    assert.equal((await session(adminCookie)).status, 200);
   });
 
   await t.test('same-origin logout ends the local session and revokes the gateway refresh credential', async () => {
