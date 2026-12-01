@@ -116,7 +116,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
   const oneLinkOptions = convertV4MiniflareOptions({
     script: await bundle('services/onelink-registry/src/staging-auth.mjs'),
     modules: true, compatibilityDate: '2025-01-09',
-    d1Databases: ['AUTH_DB'], d1Persist: persistentState,
+    d1Databases: { AUTH_DB: 'onelink-local-recovery-db' },
     bindings: {
       DEPLOYMENT_ENV: 'staging', OIDC_ISSUER: target.issuer, OIDC_REDIRECT_URI: target.callback, OIDC_CLIENT_ID: client,
       REVOCATION_RETRY_ENABLED: 'true', REGISTRY_ORIGIN: registryOrigin, REGISTRY_VAULT_KEY: randomBytes(32).toString('hex'),
@@ -168,7 +168,8 @@ test('three actual pinned Workers complete authorization and catalog operations 
       return new Response(null, { status: 502 });
     },
   });
-  let oneLink = new Miniflare(oneLinkOptions);
+  const persistentOptions = { ...oneLinkOptions, d1Persist: persistentState };
+  let oneLink = new Miniflare(persistentOptions);
   t.after(async () => { try { await oneLink.dispose(); } finally { await rm(persistentState, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } });
 
   const ssoDb = await sso.getD1Database('DB');
@@ -386,7 +387,7 @@ test('three actual pinned Workers complete authorization and catalog operations 
     const pendingBefore = await oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first();
     assert.ok(pendingBefore.sealed);
     await oneLink.dispose();
-    oneLink = new Miniflare(oneLinkOptions);
+    oneLink = new Miniflare(persistentOptions);
     oneLinkDb = await oneLink.getD1Database('AUTH_DB');
     assert.deepEqual(await oneLinkDb.prepare('SELECT id,sealed,attempts,due_at FROM onelink_revocations').first(), pendingBefore);
     assert.equal((await session(readerCookie)).status, 200);
