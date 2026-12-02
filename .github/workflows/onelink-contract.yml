@@ -40,7 +40,7 @@ jobs:
           node-version: '24.22.2'
 
       - name: Verify OneLink lockfile
-        run: node scripts/verify-lockfile.mjs . 2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337
+        run: node scripts/verify-lockfile.mjs . 56133422e3f202e35282bc7102d9d7e576303951127c16c983c712b86577930b
 
       - name: Install OneLink dependencies
         run: npm ci --no-audit --no-fund
