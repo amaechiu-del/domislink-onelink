@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "environment": "local-acceptance",
+  "centralSso": {
+    "repository": "amaechiu-del/domislink-sso",
+    "commit": "33b7de0ad96dec0540e3ab2e84d97e4353f4c26c",
+    "authenticationBaseline": "aa855ca674f6f50a5752fe0c127e52c0ba159d1d",
+    "lockfileSha256": "57bd4c78b34c88b02f14c433b9abe5faf2d4ababb82ef118a34ae1ffbdd7ca15",
+    "ciRun": 46638727722
+  },
+  "servicesRegistry": {
+    "repository": "amaechiu-del/domislink-services-registry",
+    "commit": "a6e887e59cb6077b4dc7650c231dda07ec19f3fe",
+    "lockfileSha256": "f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe",
+    "migrationBlob": "eeeb0e4cbfb1857251238c75dc54bc373c4c73e7"
+  },
+  "oneLink": {
+    "repository": "amaechiu-del/domislink-onelink",
+    "runtimeParent": "f3913571ff9f787d00a32c44adaaae1330c48f7f",
+    "integrationParent": "2f84a6df4a885116c8479d519f17d8287f1bcd43",
+    "lockfileSha256": "56133422e3f202e35282bc7102d9d7e576303951127c16c983c712b86577930b"
+  },
+  "authorization": {
+    "productionDeployment": false,
+    "remoteMigration": false,
+    "resourceProvisioning": false,
+    "paidInfrastructure": false
+  }
+}

@@ -1,63 +1,60 @@
 name: OneLink integration contract tests
+
 on:
   push:
     paths:
       - 'shared/onelink/**'
-      - 'scripts/Prepare-StagingInfrastructure.ps1'
-      - 'docs/e04-authenticated-evidence-requirements.json'
-      - 'tests/onelink-authenticated-evidence.test.mjs'
+      - 'scripts/**'
+      - 'docs/**'
+      - 'tests/**'
+      - 'services/onelink-registry/**'
       - 'package.json'
       - 'package-lock.json'
-      - 'tests/onelink-staging-plan.test.mjs'
-      - 'tests/recovery-local-d1.mjs'
-      - 'tests/trust-checkpoint-local.mjs'
-      - 'tests/registry-cross-service.mjs'
       - 'wrangler.recovery-test.jsonc'
-      - 'services/onelink-registry/**'
-      - 'tests/onelink-*.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   pull_request:
-    paths:
-      - 'shared/onelink/**'
-      - 'scripts/Prepare-StagingInfrastructure.ps1'
-      - 'docs/e04-authenticated-evidence-requirements.json'
-      - 'tests/onelink-authenticated-evidence.test.mjs'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tests/onelink-staging-plan.test.mjs'
-      - 'tests/recovery-local-d1.mjs'
-      - 'tests/trust-checkpoint-local.mjs'
-      - 'tests/registry-cross-service.mjs'
-      - 'wrangler.recovery-test.jsonc'
-      - 'services/onelink-registry/**'
-      - 'tests/onelink-*.test.mjs'
-      - '.github/workflows/onelink-contract.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   contract:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: 'true'
+      CLOUDFLARE_API_TOKEN: ''
+      CLOUDFLARE_ACCOUNT_ID: ''
+      WRANGLER_SEND_METRICS: 'false'
+
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
           persist-credentials: false
+
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/onelink-staging-plan.test.mjs tests/onelink-authenticated-evidence.test.mjs tests/onelink-evidence-signature.test.mjs tests/onelink-trust-registry.test.mjs tests/onelink-bootstrap-readiness.test.mjs tests/onelink-infrastructure-plan.test.mjs tests/onelink-infrastructure-templates.test.mjs
-      - name: Install isolated test runtime
-        run: |
-          echo '2cc3e1e69e54f71b1be8d3371fdb43242a3d70a6529b923bb3fed2c69c71c337  package-lock.json' | sha256sum -c -
-          npm ci --no-audit --no-fund
+          node-version: '24.22.2'
+
+      - name: Verify OneLink lockfile
+        run: node scripts/verify-lockfile.mjs . 56133422e3f202e35282bc7102d9d7e576303951127c16c983c712b86577930b
+
+      - name: Install OneLink dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Complete OneLink contract regression
+        run: node --test tests/*.test.mjs
+
+      - name: Exercise plan-only PowerShell wrapper
+        shell: pwsh
+        run: ./scripts/Test-StagingInfrastructurePreparation.ps1
+
       - name: Local workerd D1 acceptance
-        env:
-          CLOUDFLARE_API_TOKEN: ''
-          CLOUDFLARE_ACCOUNT_ID: ''
-          WRANGLER_SEND_METRICS: 'false'
         run: node --test tests/recovery-local-d1.mjs tests/trust-checkpoint-local.mjs tests/onelink-recovery-navigation-local.mjs
+
       - name: Checkout pinned Registry fixture
         uses: actions/checkout@v4
         with:
@@ -65,16 +62,51 @@ jobs:
           ref: a6e887e59cb6077b4dc7650c231dda07ec19f3fe
           path: registry-fixture
           persist-credentials: false
-      - name: Verify pinned Registry migration blob
+
+      - name: Verify Registry migration blob
         run: test "$(git -C registry-fixture hash-object migrations/0001_initial.sql)" = eeeb0e4cbfb1857251238c75dc54bc373c4c73e7
-      - name: Install Registry fixture dependencies
-        run: |
-          cd registry-fixture
-          echo 'f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe  package-lock.json' | sha256sum -c -
-          npm ci --no-audit --no-fund
+
+      - name: Verify Registry lockfile
+        run: node scripts/verify-lockfile.mjs registry-fixture f2b7eb3c579069713b9e9e622c9b0d07e0333add9f71e0e3293a6b40b438e5fe a6e887e59cb6077b4dc7650c231dda07ec19f3fe
+
+      - name: Install Registry dependencies
+        working-directory: registry-fixture
+        run: npm ci --no-audit --no-fund
+
+      - name: Pinned migration packaging
+        run: node --test tests/migration-packaging-local.mjs
+
       - name: Actual Registry Worker integration
-        env:
-          CLOUDFLARE_API_TOKEN: ''
-          CLOUDFLARE_ACCOUNT_ID: ''
-          WRANGLER_SEND_METRICS: 'false'
         run: node --test tests/registry-cross-service.mjs
+
+      - name: Checkout accepted Central SSO
+        uses: actions/checkout@v4
+        with:
+          repository: amaechiu-del/domislink-sso
+          ref: 33b7de0ad96dec0540e3ab2e84d97e4353f4c26c
+          path: sso-fixture
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify Central SSO lockfile
+        run: node scripts/verify-lockfile.mjs sso-fixture 57bd4c78b34c88b02f14c433b9abe5faf2d4ababb82ef118a34ae1ffbdd7ca15 33b7de0ad96dec0540e3ab2e84d97e4353f4c26c
+
+      - name: Verify original authentication sources
+        working-directory: sso-fixture
+        run: git diff --exit-code aa855ca674f6f50a5752fe0c127e52c0ba159d1d HEAD -- recovered migrations recovery.ts security.ts sms.ts
+
+      - name: Install Central SSO dependencies
+        working-directory: sso-fixture
+        run: npm ci --no-audit --no-fund
+
+      - name: Integrated Central SSO and OneLink runtime
+        env:
+          ONELINK_SSO_REVIEW_ROOT: ${{ github.workspace }}/sso-fixture
+          ONELINK_SSO_REVIEW_SHA: '33b7de0ad96dec0540e3ab2e84d97e4353f4c26c'
+        run: node --test tests/onelink-staging-runtime-local.mjs
+
+      - name: Dependency security audit
+        run: npm audit --audit-level=moderate
+
+      - name: Verify tracked source integrity
+        run: git diff --exit-code

@@ -1,3 +1,4 @@
+import { loadSourceManifest, verifyCentralSsoSource } from '../scripts/verify-unified-source.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
@@ -13,7 +14,7 @@ const requireRuntime = createRequire(import.meta.resolve('wrangler'));
 const { build } = requireRuntime('esbuild');
 const { Miniflare, Response, convertV4MiniflareOptions } = requireRuntime('miniflare');
 const ssoRoot = resolve(process.env.ONELINK_SSO_REVIEW_ROOT || '../domislink-sso-candidate');
-const expectedSSO = process.env.ONELINK_SSO_REVIEW_SHA || target.referenceCandidate;
+const expectedSSO = process.env.ONELINK_SSO_REVIEW_SHA || loadSourceManifest().centralSso.commit;
 const oneLinkOrigin = new URL(target.callback).origin;
 const registryOrigin = 'https://domislink-services-registry-staging.amaechi-u.workers.dev';
 const client = 'dl_local_contract';
@@ -53,10 +54,9 @@ const postForm = values => ({
 const count = async (db, table) => (await db.prepare('SELECT count(*) AS count FROM ' + table).first()).count;
 
 test('staging OneLink and pinned Central SSO Workers complete the authorization flow on separate local D1', async t => {
-  assert.match(expectedSSO, /^[a-f0-9]{40}$/);
-  execFileSync('git', ['-C', ssoRoot, 'cat-file', '-e', expectedSSO + '^{commit}'], { stdio: 'pipe' });
-  t.diagnostic('Central SSO source ' + expectedSSO);
-  execFileSync('git', ['-C', ssoRoot, 'diff', '--exit-code', expectedSSO, '--', 'recovered', 'migrations', 'recovery.ts', 'security.ts', 'sms.ts', 'package-lock.json'], { stdio: 'pipe' });
+  const verifiedSource = verifyCentralSsoSource(ssoRoot, expectedSSO);
+  t.diagnostic('Central SSO source ' + verifiedSource.commit);
+  t.diagnostic('Central SSO independent CI ' + verifiedSource.ciRun);
 
   const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const kid = 'local-sso-contract';
