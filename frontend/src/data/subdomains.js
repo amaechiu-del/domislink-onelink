@@ -110,3 +110,17 @@ export const subdomains = [
     color: "#a855f7",
   },
 ];
+
+// Enable when the AI Studio production hostname passes its release checks.
+if (import.meta.env.VITE_AI_STUDIO_ENABLED === "true") {
+  subdomains.push({
+    id: 11,
+    name: "AI Studio",
+    subdomain: "studio",
+    url: "https://studio.domislink.com",
+    icon: "✦",
+    category: "Application builder",
+    description: "Turn a project brief into a runnable web app you can preview and export.",
+    color: "#8b5cf6",
+  });
+}
