@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {invokeMcp} from './mcp-invoke.mjs';
+const grant={subject:'alice',serverId:'registry',toolName:'lookup',enabled:true,zeroCostVerified:true,readOnly:true,expiresAt:Date.now()+60000};
+const request={client:{callTool:async x=>x},subject:'alice',serverId:'registry',toolName:'lookup',input:{id:'one'},grants:[grant],validateInput:()=>true};
+test('approved read only invocation',async()=>assert.deepEqual(await invokeMcp(request),{name:'lookup',arguments:{id:'one'}}));
+test('different subject denied',async()=>assert.rejects(invokeMcp({...request,subject:'bob'})));
+test('different server denied',async()=>assert.rejects(invokeMcp({...request,serverId:'other'})));
+test('expired grant denied',async()=>assert.rejects(invokeMcp({...request,grants:[{...grant,expiresAt:0}]})));
+test('write or unknown cost denied',async()=>{for(const change of [{readOnly:false},{zeroCostVerified:false}])await assert.rejects(invokeMcp({...request,grants:[{...grant,...change}]}));});
+test('invalid input denied',async()=>assert.rejects(invokeMcp({...request,validateInput:()=>false})));
