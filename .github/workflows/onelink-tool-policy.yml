@@ -1,0 +1,22 @@
+name: OneLink tool policy
+on:
+  push:
+    branches: ['construction/onelink-agent-tools']
+  pull_request:
+    paths: ['packages/tool-policy/**', '.github/workflows/onelink-tool-policy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test packages/tool-policy/tool-policy.test.mjs packages/tool-policy/discovery.test.mjs packages/tool-policy/local-probe.test.mjs
