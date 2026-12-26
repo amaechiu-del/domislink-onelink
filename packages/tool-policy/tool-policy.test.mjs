@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {test} from "node:test";
+import {selectTool,tools} from "./tool-policy.mjs";
+test("local first",()=>assert.equal(selectTool({capability:"repository.inspect",available:["git","gh"],permitted:["git","gh"],zeroCostVerified:["git","gh"]}).tool,"git"));
+test("permission required",()=>assert.equal(selectTool({capability:"code.reason",available:["ollama"],zeroCostVerified:["ollama"]}).status,"blocked"));
+test("specialist never automatic",()=>assert.deepEqual(selectTool({capability:"code.reason",available:["codex"],permitted:["codex"],zeroCostVerified:["codex"]}),{status:"blocked",automaticSpend:0,approvalCandidates:["codex"]}));
+test("unknown cost blocks",()=>assert.equal(selectTool({capability:"cloud.deploy",available:["wrangler"],permitted:["wrangler"]}).status,"blocked"));
+test("verified entitlement",()=>assert.equal(selectTool({capability:"repository.inspect",available:["gh"],permitted:["gh"],zeroCostVerified:["gh"]}).tool,"gh"));
+test("immutable catalog",()=>assert.ok(Object.isFrozen(tools)&&tools.every(Object.isFrozen)));
+test("invalid input",()=>assert.throws(()=>selectTool({capability:"code.test",available:"node"}),TypeError));
