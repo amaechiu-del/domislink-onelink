@@ -109,4 +109,6 @@ export const subdomains = [
       "Browse and purchase automation templates, integrations, and premium add-ons built by the DomisLink community. Extend your platform without writing a line of code.",
     color: "#a855f7",
   },
+  {id:11,name:"DomisLink Builder",subdomain:"builder",url:"https://builder.domislink.com",icon:"🧱",category:"Website & App Creation",description:"Create websites and applications with DomisLink Builder.",color:"#2563eb"},
+  {id:12,name:"DomisLink Property",subdomain:"property",url:"https://property.domislink.com",icon:"🏠",category:"Real Estate",description:"Explore DomisLink Property.",color:"#059669"},
 ];
