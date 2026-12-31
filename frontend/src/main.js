@@ -1,10 +1,12 @@
 import "./styles.css";
 import { subdomains } from "./data/subdomains.js";
+import { publicRoutes } from "./public-route-policy.js";
 
 function renderCards() {
   const grid = document.getElementById("cards-grid");
+  const routes = publicRoutes(subdomains);
 
-  subdomains.forEach((item) => {
+  routes.forEach((item) => {
     const card = document.createElement("a");
     card.href = item.url;
     card.target = "_blank";
