@@ -16,12 +16,19 @@ button[aria-pressed=true]{background:#9af0d7;color:#092b40;border-color:#55c2ac}
 :focus-visible{outline:3px solid #ec9529;outline-offset:3px}
 main{padding:18px 0}#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0 25px}
 article{border:1px solid #dde4ed;background:white;padding:20px;border-radius:18px;display:flex;flex-direction:column;gap:8px;min-width:0}
-article button{min-width:48px;font-size:20px;padding:6px}
+article button{cursor:pointer}article .share{font-size:14px;padding:6px 12px}article button{min-width:48px;font-size:20px;padding:6px}
 h2,p{margin:0}h2{font-size:21px;line-height:1.25}article p,footer,small{color:#465c72}article p{font-size:15px;margin-bottom:10px}
 article .row:last-child{margin-top:auto}article a{padding:9px 0;overflow-wrap:anywhere}
 small{font-weight:650;font-size:13px}#count{font-weight:700}#notice{color:#8d3607}
 footer{border-top:1px solid #c9d6e2;padding:20px 0;font-size:14px}
 @media(max-width:560px){form select{flex-basis:100%}form button{flex:auto}nav{font-size:14px}}
+
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tools button{font-size:14px;padding:8px 12px}
+#notice{margin-top:8px}
+dialog{max-width:min(92%,450px);border:0;border-radius:18px;padding:24px;color:inherit}
+dialog::backdrop{background:#092b4099}
+dialog input{width:100%;margin:15px 0}
 </style></head><body>
 <header><div><nav><b>DomisLink / <strong>OneLink</strong></b><a href="https://onelink.domislink.com">OneLink account ↗</a></nav>
 <h1>Find your next app.</h1><p>Directory preview · Listings do not confirm service availability. Saved choices stay in this browser.</p>
@@ -30,45 +37,55 @@ footer{border-top:1px solid #c9d6e2;padding:20px 0;font-size:14px}
 <button type="button" aria-pressed="false" id="saved">★ Saved</button>
 <button type="reset">Reset</button></form></div></header>
 <main><div class="row"><p role="status" id="count"></p><a href="https://domislink.com/#discover">Live OneLink ↗</a></div>
+<div class="tools" role="group" aria-label="Listing status">
+<button data-kind="all" aria-pressed="true">All listings</button>
+<button data-kind="linked" aria-pressed="false">With links</button>
+<button data-kind="review" aria-pressed="false">Under review</button>
+<button data-kind="roadmap" aria-pressed="false">Roadmap</button>
+</div>
 <p id="notice" role="alert"></p><div id="grid"></div>
 <footer><span>DomisLink · Directory review</span><a href="https://support.domislink.com">Get support ↗</a></footer></main>
+<dialog aria-labelledby="shareTitle"><h2 id="shareTitle">Share app</h2>
+<input readonly aria-label="Public app address"><div class="row"><button id="copy">Copy link</button><button id="close">Close</button></div><p role="status" id="feedback"></p></dialog>
 <script type="module">
 // Reviewed public navigation snapshot. Never populate from a private service registry.
+// catalog:start
 const entries=[
- ['church','Church','Community','Manage members, events and giving.','OneLink'],
- ['biz','Biz','Business','Organise everyday business operations.','Both'],
- ['meet','Meet','Community','Discover people and make connections.','OneLink'],
- ['property','Property Marketplace','Property','Explore homes, rentals and real estate.','Review'],
- ['wa','WhatsApp Business OS','Business','Manage customer conversations.','Review'],
- ['airticket','Air Ticketing','Travel','Find flight and airline ticket services.','Both'],
- ['ai-business','AI Business','Business','Explore AI tools for business workflows.','Roadmap'],
- ['adstudio','AdStudio','Business','Plan advertising and promotional campaigns.','Roadmap'],
- ['ai-studio','AI Studio','Business','Explore AI-assisted application development.','Roadmap'],
- ['travel','Travel','Travel','Explore travel and trip planning services.'],
- ['learn','Learn','Education','Find learning resources and courses.'],
- ['lessons','Lessons','Education','Browse lessons and study material.'],
- ['teachmaster','TeachMaster','Education','Explore teaching tools for educators.'],
- ['waechub','WAEC Hub','Education','Prepare for school examinations.'],
- ['finance','Finance','Business','Browse financial services.'],
- ['jobs','Jobs','Business','Explore employment and career opportunities.'],
- ['news','News','Media','Read news and updates.'],
- ['community','Community','Community','Find community groups and activities.'],
- ['events','Events','Community','Discover upcoming events.'],
- ['health','Health','Wellbeing','Find health and wellbeing services.'],
- ['music','Music','Media','Explore music and audio.'],
- ['blog','Blog','Media','Read articles and stories.'],
- ['support','Support','Support','Get help with DomisLink services.'],
- ['store','Store','Shopping','Browse the DomisLink store.'],
- ['webstore','Webstore','Shopping','Discover digital products and downloads.'],
- ['summit','Summit','Aviation','Explore the aviation safety summit.'],
- ['sec','Security','Support','Visit the security centre.'],
- ['aviationmemoir','Aviation Memoir','Aviation','Discover aviation stories and experiences.']
+ ["church","Church","Community","Manage members, events and giving.","OneLink"],
+ ["biz","Biz","Business","Organise everyday business operations.","Both"],
+ ["meet","Meet","Community","Discover people and make connections.","OneLink"],
+ ["property","Property Marketplace","Property","Explore homes, rentals and real estate.","Review"],
+ ["wa","WhatsApp Business OS","Business","Manage customer conversations.","Review"],
+ ["airticket","Air Ticketing","Travel","Find flight and airline ticket services.","Both"],
+ ["ai-business","AI Business","Business","Explore AI tools for business workflows.","Roadmap"],
+ ["adstudio","AdStudio","Business","Plan advertising and promotional campaigns.","Roadmap"],
+ ["ai-studio","AI Studio","Business","Explore AI-assisted application development.","Roadmap"],
+ ["travel","Travel","Travel","Explore travel and trip planning services."],
+ ["learn","Learn","Education","Find learning resources and courses."],
+ ["lessons","Lessons","Education","Browse lessons and study material."],
+ ["teachmaster","TeachMaster","Education","Explore teaching tools for educators."],
+ ["waechub","WAEC Hub","Education","Prepare for school examinations."],
+ ["finance","Finance","Business","Browse financial services."],
+ ["jobs","Jobs","Business","Explore employment and career opportunities."],
+ ["news","News","Media","Read news and updates."],
+ ["community","Community","Community","Find community groups and activities."],
+ ["events","Events","Community","Discover upcoming events."],
+ ["health","Health","Wellbeing","Find health and wellbeing services."],
+ ["music","Music","Media","Explore music and audio."],
+ ["blog","Blog","Media","Read articles and stories."],
+ ["support","Support","Support","Get help with DomisLink services."],
+ ["store","Store","Shopping","Browse the DomisLink store."],
+ ["webstore","Webstore","Shopping","Discover digital products and downloads."],
+ ["summit","Summit","Aviation","Explore the aviation safety summit."],
+ ["sec","Security","Support","Visit the security centre."],
+ ["aviationmemoir","Aviation Memoir","Aviation","Discover aviation stories and experiences."]
 ];
+// catalog:end
 // Property uses only the Apps directory destination. The historical WhatsApp host
 // is withheld until a replacement is confirmed. Aliases and login are navigation.
-const catalog=entries.map(([id,name,category,description,source='Apps'])=>({
+const catalog=entries.map(([id,name,category,description,source='Apps',blocked=false])=>({
  id,name,category,description,source,
- url:source==='Roadmap'||id==='wa'?null:'https://'+id+'.domislink.com/'
+ blocked,url:blocked||source==='Roadmap'||id==='wa'?null:'https://'+id+'.domislink.com/'
 })).sort((a,b)=>a.name.localeCompare(b.name,'en'));
 const $=s=>document.querySelector(s);
 const form=$('form'), query=$('input'), filter=$('select'), saved=$('#saved'), grid=$('#grid');
@@ -91,9 +108,40 @@ function row(...children){
  el.append(...children);
  return el;
 }
+const kinds=[...document.querySelectorAll('[data-kind]')];
+let kind='all';
+const status=x=>x.source==='Roadmap'?'roadmap':x.source==='Review'||x.blocked?'review':'linked';
+const accepts=(x,k)=>k==='all'||(k==='linked'?!!x.url:status(x)===k);
+function setKind(value){
+ kind=value;
+ for(const button of kinds)button.ariaPressed=String(kind===button.dataset.kind);
+}
+for(const button of kinds){
+ const k=button.dataset.kind;
+ button.textContent+=' ('+catalog.filter(x=>accepts(x,k)).length+')';
+ button.onclick=()=>{setKind(k);render()};
+}
+const dialog=$('dialog'),address=$('dialog input');
+$('#close').onclick=()=>dialog.close();
+$('#copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(address.value);$('#feedback').textContent='Copied.'}
+ catch{address.select();$('#feedback').textContent='Select Copy on your device.'}
+};
+async function share(x){
+ if(!x.url||status(x)!=='linked')return;
+ if(navigator.share){
+  try{await navigator.share({title:x.name,url:x.url});return}
+  catch(error){if(error.name==='AbortError')return}
+ }
+ $('#shareTitle').textContent='Share '+x.name;
+ address.value=x.url;
+ $('#feedback').textContent='';
+ dialog.showModal();
+ address.select();
+}
 function render(focusId){
  const terms=query.value.toLowerCase().trim().split(/\s+/);
- const matches=catalog.filter(x=>(!filter.value||x.category===filter.value)
+ const matches=catalog.filter(x=>accepts(x,kind)&&(!filter.value||x.category===filter.value)
   &&(saved.ariaPressed!=='true'||stars.has(x.id))
   &&terms.every(t=>[x.name,x.description,x.category,x.id].join(' ').toLowerCase().includes(t)));
  grid.replaceChildren();
@@ -111,14 +159,26 @@ function render(focusId){
   };
   const action=node(x.url?'a':'small',x.url?'Visit ↗':x.source==='Roadmap'?'On the roadmap':'Address under review');
   if(x.url){action.href=x.url;action.target='_blank';action.rel='noopener noreferrer'}
-  const label={Apps:'Apps directory',Both:'Both directories',Review:'Check destination',Roadmap:'OneLink',OneLink:'OneLink'}[x.source];
+  const label=x.blocked?'Awaiting Registry check':{Apps:'Apps directory',Both:'Both directories',Review:'Check destination',Roadmap:'OneLink',OneLink:'OneLink'}[x.source];
   card.append(row(node('small',x.category),star),node('h2',x.name),node('p',x.description),row(node('small',label),action));
+  if(x.url&&status(x)==='linked'){
+   const send=node('button','Share');
+   send.className='share';
+   send.setAttribute('aria-label','Share '+x.name);
+   send.onclick=()=>share(x);
+   card.lastChild.insertBefore(send,action);
+  }
   grid.append(card);
  }
  if(focusId)(grid.querySelector('[data-id="'+focusId+'"]')||saved).focus({preventScroll:true});
 }
+document.addEventListener('keydown',e=>{
+ if(e.key==='/'&&!dialog.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){
+  e.preventDefault();query.focus();
+ }
+});
 form.onsubmit=e=>e.preventDefault();
-form.onreset=e=>{e.preventDefault();query.value='';filter.value='';saved.ariaPressed='false';render();query.focus()};
+form.onreset=e=>{e.preventDefault();query.value='';filter.value='';setKind('all');saved.ariaPressed='false';render();query.focus()};
 query.oninput=filter.onchange=()=>render();
 saved.onclick=()=>{saved.ariaPressed=String(saved.ariaPressed!=='true');render()};
 render();
