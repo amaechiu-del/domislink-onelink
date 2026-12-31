@@ -78,7 +78,6 @@ const entries=[
  ["store","Store","Shopping","Browse the DomisLink store."],
  ["webstore","Webstore","Shopping","Discover digital products and downloads."],
  ["summit","Summit","Aviation","Explore the aviation safety summit."],
- ["sec","Security","Support","Visit the security centre."],
  ["aviationmemoir","Aviation Memoir","Aviation","Discover aviation stories and experiences."]
 ];
 // catalog:end
@@ -86,7 +85,7 @@ const entries=[
 // is withheld until a replacement is confirmed. Aliases and login are navigation.
 const catalog=entries.map(([id,name,category,description,source='Apps',blocked=false])=>({
  id,name,category,description,source,
- blocked,url:blocked||source==='Roadmap'||id==='wa'?null:'https://'+id+'.domislink.com/'
+ blocked,url:blocked||source==='Roadmap'||source==="Review"?null:'https://'+id+'.domislink.com/'
 })).sort((a,b)=>a.name.localeCompare(b.name,'en'));
 const $=s=>document.querySelector(s);
 const form=$('form'), query=$('input'), filter=$('select'), saved=$('#saved'), grid=$('#grid');
@@ -195,10 +194,6 @@ const translations={
  "summit": [
   "Découvrez le sommet sur la sécurité aérienne.",
   "Explora la cumbre de seguridad aérea."
- ],
- "sec": [
-  "Consultez le centre de sécurité.",
-  "Visita el centro de seguridad."
  ],
  "aviationmemoir": [
   "Découvrez des récits et expériences d’aviation.",

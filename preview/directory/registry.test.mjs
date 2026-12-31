@@ -17,7 +17,7 @@ for(const [name,rows] of Object.entries({
  redirect:[{...row,base_url:row.base_url+'/?redirect=other'}],
  plaintext:[{...row,base_url:'http://church.domislink.com'}]
 }))test(name,()=>assert.throws(()=>run(rows)));
-for(const app of ['app','apps','pay','sso','wa','property','ai-studio','adstudio','ai-business'])
+for(const app of ['app','apps','sec','admin','backend','pay','sso','wa','property','ai-studio','adstudio','ai-business'])
  test('no approval for '+app,()=>assert.throws(()=>run([row],[{...approval,app}])));
 test('requires explicit approval',()=>{
  for(const list of [[],[approval,approval],[{...approval,public:'true'}],[{...approval,public:false}]])

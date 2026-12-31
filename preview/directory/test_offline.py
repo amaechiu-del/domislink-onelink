@@ -63,12 +63,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server, sync_playwright() a
              field.value='';field.dispatchEvent(new Event('input'));
              return list.map(pair=>pair[1]);
             }""")
-            assert len(result)==28
+            assert len(result)==27
             descriptions.extend(result)
-        assert len(set(descriptions))==84
+        assert len(set(descriptions))==81
         assert not errors,errors
         ctx.close()
         server.offline=False
-        print(width,'offline, language persistence, favourites and 84 searches passed')
+        print(width,'offline, language persistence, favourites and 81 searches passed')
     browser.close()
     server.shutdown()
