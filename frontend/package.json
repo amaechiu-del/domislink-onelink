@@ -2,6 +2,7 @@
   "name": "domislink-frontend",
   "version": "1.0.0",
   "description": "DomisLink public landing page",
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
