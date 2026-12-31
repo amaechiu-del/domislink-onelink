@@ -1,0 +1,41 @@
+{
+  "schema": "domislink.public-app-manifest.v1",
+  "canonicalHost": "domislink.com",
+  "privateServices": [
+    "pay.domislink.com",
+    "sso.domislink.com",
+    "sec.domislink.com",
+    "admin.domislink.com",
+    "analytics.domislink.com",
+    "registry.domislink.com"
+  ],
+  "apps": [
+    {
+      "appId": "onelink-hq",
+      "canonicalUrl": "https://domislink.com",
+      "registryStatus": "verified-hosted",
+      "publicStatus": "publishable",
+      "sso": "reuse-sso-gateway",
+      "pwa": "required",
+      "ads": "authorized-only",
+      "analytics": "consent-aware",
+      "redirectPolicy": "canonical-no-legacy-hop"
+    },
+    {
+      "appId": "apps-legacy",
+      "canonicalUrl": "https://apps.domislink.com",
+      "registryStatus": "pending-reconciliation",
+      "publicStatus": "do-not-publish",
+      "observedBehavior": "legacy-directory-http-200",
+      "redirectPolicy": "hold-current-behavior-until-validated"
+    },
+    {
+      "appId": "app-alias",
+      "canonicalUrl": "https://app.domislink.com",
+      "registryStatus": "pending-reconciliation",
+      "publicStatus": "do-not-publish",
+      "observedBehavior": "302-to-apps-domislink-com",
+      "redirectPolicy": "preserve-path-and-query-for-get-head"
+    }
+  ]
+}
