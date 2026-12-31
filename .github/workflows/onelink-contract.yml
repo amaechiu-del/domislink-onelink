@@ -2,13 +2,17 @@ name: OneLink integration contract tests
 on:
   push:
     paths:
+      - 'frontend/**'
       - 'shared/onelink/**'
       - 'tests/onelink-*.test.mjs'
+      - 'tests/public-route-policy.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   pull_request:
     paths:
+      - 'frontend/**'
       - 'shared/onelink/**'
       - 'tests/onelink-integration.test.mjs'
+      - 'tests/public-route-policy.test.mjs'
       - '.github/workflows/onelink-contract.yml'
   workflow_dispatch:
 permissions:
@@ -21,5 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate OneLink integration contract
-        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs
+      - name: Validate OneLink route and integration contracts
+        run: node --test tests/onelink-integration.test.mjs tests/onelink-registry-worker.test.mjs tests/public-route-policy.test.mjs
+      - name: Build public OneLink frontend
+        working-directory: frontend
+        run: npm ci && npm run build
