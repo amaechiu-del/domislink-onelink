@@ -29,8 +29,9 @@ footer{border-top:1px solid #c9d6e2;padding:20px 0;font-size:14px}
 dialog{max-width:min(92%,450px);border:0;border-radius:18px;padding:24px;color:inherit}
 dialog::backdrop{background:#092b4099}
 dialog input{width:100%;margin:15px 0}
+[data-lang]{font-size:14px;padding:6px 10px}#connection{color:#225a64}article{overflow-wrap:anywhere}
 </style></head><body>
-<header><div><nav><b>DomisLink / <strong>OneLink</strong></b><a href="https://onelink.domislink.com">OneLink account ↗</a></nav>
+<header><div><nav><b>DomisLink / <strong>OneLink</strong></b><a href="https://onelink.domislink.com">OneLink account ↗</a><div role="group" aria-label="Language"><button lang="en" data-lang="en">English</button> <button lang="fr" data-lang="fr">Français</button> <button lang="es" data-lang="es">Español</button></div></nav>
 <h1>Find your next app.</h1><p>Directory preview · Listings do not confirm service availability. Saved choices stay in this browser.</p>
 <form role="search"><input type="search" aria-label="Search applications" placeholder="Search by app, service or keyword" autocomplete="off">
 <select aria-label="Category"><option value="">All categories</option></select>
@@ -43,7 +44,7 @@ dialog input{width:100%;margin:15px 0}
 <button data-kind="review" aria-pressed="false">Under review</button>
 <button data-kind="roadmap" aria-pressed="false">Roadmap</button>
 </div>
-<p id="notice" role="alert"></p><div id="grid"></div>
+<p id="connection" role="status"></p><p id="notice" role="alert"></p><div id="grid"></div>
 <footer><span>DomisLink · Directory review</span><a href="https://support.domislink.com">Get support ↗</a></footer></main>
 <dialog aria-labelledby="shareTitle"><h2 id="shareTitle">Share app</h2>
 <input readonly aria-label="Public app address"><div class="row"><button id="copy">Copy link</button><button id="close">Close</button></div><p role="status" id="feedback"></p></dialog>
@@ -90,7 +91,299 @@ const catalog=entries.map(([id,name,category,description,source='Apps',blocked=f
 const $=s=>document.querySelector(s);
 const form=$('form'), query=$('input'), filter=$('select'), saved=$('#saved'), grid=$('#grid');
 const key='domislink.directory.preview.v1';
-const warn=()=>$('#notice').textContent='Storage unavailable. Saved apps will last for this visit only.';
+const translations={
+ "church": [
+  "Gérez les membres, les événements et les dons.",
+  "Gestiona miembros, eventos y donaciones."
+ ],
+ "biz": [
+  "Organisez les activités de votre entreprise.",
+  "Organiza las operaciones de tu empresa."
+ ],
+ "meet": [
+  "Rencontrez de nouvelles personnes.",
+  "Conoce a otras personas."
+ ],
+ "property": [
+  "Trouvez un logement à louer ou à acheter.",
+  "Busca viviendas en alquiler o en venta."
+ ],
+ "wa": [
+  "Gérez les conversations avec vos clients.",
+  "Gestiona las conversaciones con clientes."
+ ],
+ "airticket": [
+  "Trouvez des vols et des billets d’avion.",
+  "Busca vuelos y billetes de avión."
+ ],
+ "ai-business": [
+  "Découvrez les outils d’IA pour entreprises.",
+  "Explora herramientas de IA para empresas."
+ ],
+ "adstudio": [
+  "Planifiez vos campagnes publicitaires.",
+  "Planifica campañas publicitarias."
+ ],
+ "ai-studio": [
+  "Créez des applications avec l’aide de l’IA.",
+  "Crea aplicaciones con ayuda de la IA."
+ ],
+ "travel": [
+  "Préparez vos voyages.",
+  "Planifica tus viajes."
+ ],
+ "learn": [
+  "Trouvez des cours et des ressources pédagogiques.",
+  "Encuentra cursos y recursos educativos."
+ ],
+ "lessons": [
+  "Consultez les leçons et les supports de cours.",
+  "Consulta lecciones y material de estudio."
+ ],
+ "teachmaster": [
+  "Découvrez des outils pour enseignants.",
+  "Descubre herramientas para docentes."
+ ],
+ "waechub": [
+  "Préparez vos examens scolaires.",
+  "Prepara tus exámenes escolares."
+ ],
+ "finance": [
+  "Consultez les services financiers.",
+  "Consulta servicios financieros."
+ ],
+ "jobs": [
+  "Trouvez des offres d’emploi.",
+  "Encuentra ofertas de empleo."
+ ],
+ "news": [
+  "Consultez les actualités.",
+  "Consulta las noticias."
+ ],
+ "community": [
+  "Découvrez des groupes et des activités locales.",
+  "Encuentra grupos y actividades locales."
+ ],
+ "events": [
+  "Découvrez les prochains événements.",
+  "Descubre próximos eventos."
+ ],
+ "health": [
+  "Trouvez des services de santé et de bien-être.",
+  "Busca servicios de salud y bienestar."
+ ],
+ "music": [
+  "Explorez la musique et les contenus audio.",
+  "Explora música y audio."
+ ],
+ "blog": [
+  "Lisez des articles et des récits.",
+  "Lee artículos y relatos."
+ ],
+ "support": [
+  "Obtenez de l’aide pour les services DomisLink.",
+  "Obtén ayuda con los servicios de DomisLink."
+ ],
+ "store": [
+  "Parcourez la boutique DomisLink.",
+  "Visita la tienda DomisLink."
+ ],
+ "webstore": [
+  "Découvrez des produits numériques à télécharger.",
+  "Descubre productos digitales para descargar."
+ ],
+ "summit": [
+  "Découvrez le sommet sur la sécurité aérienne.",
+  "Explora la cumbre de seguridad aérea."
+ ],
+ "sec": [
+  "Consultez le centre de sécurité.",
+  "Visita el centro de seguridad."
+ ],
+ "aviationmemoir": [
+  "Découvrez des récits et expériences d’aviation.",
+  "Descubre historias y experiencias de aviación."
+ ]
+};
+const phrases={
+ "Community": [
+  "Communauté",
+  "Comunidad"
+ ],
+ "Business": [
+  "Entreprise",
+  "Empresa"
+ ],
+ "Property": [
+  "Immobilier",
+  "Inmuebles"
+ ],
+ "Travel": [
+  "Voyages",
+  "Viajes"
+ ],
+ "Education": [
+  "Éducation",
+  "Educación"
+ ],
+ "Media": [
+  "Médias",
+  "Medios"
+ ],
+ "Wellbeing": [
+  "Bien-être",
+  "Bienestar"
+ ],
+ "Shopping": [
+  "Achats",
+  "Compras"
+ ],
+ "Aviation": [
+  "Aviation",
+  "Aviación"
+ ],
+ "Support": [
+  "Assistance",
+  "Ayuda"
+ ],
+ "Find your next app.": [
+  "Trouvez votre prochaine application.",
+  "Encuentra tu próxima aplicación."
+ ],
+ "Category": [
+  "Catégorie",
+  "Categoría"
+ ],
+ "Search applications": [
+  "Rechercher des applications",
+  "Buscar aplicaciones"
+ ],
+ "All categories": [
+  "Toutes les catégories",
+  "Todas las categorías"
+ ],
+ "★ Saved": [
+  "★ Favoris",
+  "★ Favoritos"
+ ],
+ "Reset": [
+  "Réinitialiser",
+  "Restablecer"
+ ],
+ "All listings": [
+  "Tout",
+  "Todas"
+ ],
+ "With links": [
+  "Avec lien",
+  "Con enlace"
+ ],
+ "Under review": [
+  "À vérifier",
+  "En revisión"
+ ],
+ "Roadmap": [
+  "En projet",
+  "En proyecto"
+ ],
+ "Share": [
+  "Partager",
+  "Compartir"
+ ],
+ "Save": [
+  "Enregistrer",
+  "Guardar"
+ ],
+ "Visit ↗": [
+  "Ouvrir ↗",
+  "Abrir ↗"
+ ],
+ "Address under review": [
+  "Adresse à vérifier",
+  "Dirección en revisión"
+ ],
+ "On the roadmap": [
+  "En projet",
+  "En proyecto"
+ ],
+ "Check destination": [
+  "Vérifier l’adresse",
+  "Verificar destino"
+ ],
+ "Apps directory": [
+  "Annuaire",
+  "Directorio"
+ ],
+ "Both directories": [
+  "Deux annuaires",
+  "Ambos directorios"
+ ],
+ "Awaiting Registry check": [
+  "Vérification en attente",
+  "Verificación pendiente"
+ ],
+ "Copy link": [
+  "Copier le lien",
+  "Copiar enlace"
+ ],
+ "Close": [
+  "Fermer",
+  "Cerrar"
+ ],
+ "Copied.": [
+  "Copié.",
+  "Copiado."
+ ],
+ "Select Copy on your device.": [
+  "Sélectionnez Copier.",
+  "Selecciona Copiar."
+ ],
+ "No matches. Reset the filters or save an app with the star.": [
+  "Aucun résultat. Modifiez les filtres ou ajoutez un favori.",
+  "Sin resultados. Cambia los filtros o marca un favorito."
+ ],
+ "OneLink account ↗": [
+  "Compte OneLink ↗",
+  "Cuenta OneLink ↗"
+ ],
+ "Live OneLink ↗": [
+  "Site OneLink ↗",
+  "Sitio OneLink ↗"
+ ],
+ "Get support ↗": [
+  "Assistance ↗",
+  "Ayuda ↗"
+ ],
+ "Directory preview · Listings do not confirm service availability. Saved choices stay in this browser.": [
+  "Aperçu · Disponibilité non garantie. Vos favoris restent dans ce navigateur.",
+  "Vista previa · Disponibilidad sin confirmar. Los favoritos se guardan en este navegador."
+ ],
+ "Offline · Only the directory is available.": [
+  "Hors ligne · Seul l’annuaire est disponible.",
+  "Sin conexión · Solo está disponible el directorio."
+ ],
+ "Directory ready offline": [
+  "Annuaire disponible hors ligne",
+  "Directorio disponible sin conexión"
+ ],
+ "Offline copy unavailable": [
+  "Copie hors ligne indisponible",
+  "Copia sin conexión no disponible"
+ ],
+ "Storage unavailable. Saved apps will last for this visit only.": [
+  "Stockage indisponible. Favoris temporaires.",
+  "Almacenamiento no disponible. Favoritos temporales."
+ ]
+};
+const languages=['en','fr','es'];
+const languageKey=key+'.language';
+let lang=navigator.language.split('-')[0];
+try{lang=localStorage.getItem(languageKey)||lang}catch{}
+if(!languages.includes(lang))lang='en';
+const tr=text=>phrases[text]?.[languages.indexOf(lang)-1]??text;
+const describe=x=>translations[x.id]?.[languages.indexOf(lang)-1]??x.description;
+const fold=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const warn=()=>$('#notice').textContent=tr('Storage unavailable. Saved apps will last for this visit only.');
 let stars=new Set();
 try{
  const ids=JSON.parse(localStorage.getItem(key)||'[]');
@@ -118,14 +411,14 @@ function setKind(value){
 }
 for(const button of kinds){
  const k=button.dataset.kind;
- button.textContent+=' ('+catalog.filter(x=>accepts(x,k)).length+')';
+ button.dataset.title=button.textContent;
  button.onclick=()=>{setKind(k);render()};
 }
 const dialog=$('dialog'),address=$('dialog input');
 $('#close').onclick=()=>dialog.close();
 $('#copy').onclick=async()=>{
- try{await navigator.clipboard.writeText(address.value);$('#feedback').textContent='Copied.'}
- catch{address.select();$('#feedback').textContent='Select Copy on your device.'}
+ try{await navigator.clipboard.writeText(address.value);$('#feedback').textContent=tr('Copied.')}
+ catch{address.select();$('#feedback').textContent=tr('Select Copy on your device.')}
 };
 async function share(x){
  if(!x.url||status(x)!=='linked')return;
@@ -133,24 +426,24 @@ async function share(x){
   try{await navigator.share({title:x.name,url:x.url});return}
   catch(error){if(error.name==='AbortError')return}
  }
- $('#shareTitle').textContent='Share '+x.name;
+ $('#shareTitle').textContent=tr('Share')+' '+x.name;
  address.value=x.url;
  $('#feedback').textContent='';
  dialog.showModal();
  address.select();
 }
 function render(focusId){
- const terms=query.value.toLowerCase().trim().split(/\s+/);
+ const terms=fold(query.value).trim().split(/\s+/);
  const matches=catalog.filter(x=>accepts(x,kind)&&(!filter.value||x.category===filter.value)
   &&(saved.ariaPressed!=='true'||stars.has(x.id))
-  &&terms.every(t=>[x.name,x.description,x.category,x.id].join(' ').toLowerCase().includes(t)));
+  &&terms.every(t=>fold([x.name,x.description,x.category,x.id,...(translations[x.id]??[]),...(phrases[x.category]??[])].join(' ')).includes(t)));
  grid.replaceChildren();
- $('#count').textContent=matches.length+' of '+catalog.length+' apps · '+stars.size+' saved';
- if(!matches.length)grid.append(node('p','No matches. Reset the filters or save an app with the star.'));
+ $('#count').textContent=[matches.length+' of '+catalog.length+' apps · '+stars.size+' saved',matches.length+' sur '+catalog.length+' applications · '+stars.size+' favoris',matches.length+' de '+catalog.length+' aplicaciones · '+stars.size+' favoritos'][languages.indexOf(lang)];
+ if(!matches.length)grid.append(node('p',tr('No matches. Reset the filters or save an app with the star.')));
  for(const x of matches){
   const card=node('article'), star=node('button',stars.has(x.id)?'★':'☆');
   star.ariaPressed=String(stars.has(x.id));
-  star.setAttribute('aria-label','Save '+x.name);
+  star.setAttribute('aria-label',tr('Save')+' '+x.name);
   star.dataset.id=x.id;
   star.onclick=()=>{
    if(stars.has(x.id))stars.delete(x.id);else stars.add(x.id);
@@ -158,13 +451,14 @@ function render(focusId){
    render(x.id);
   };
   const action=node(x.url?'a':'small',x.url?'Visit ↗':x.source==='Roadmap'?'On the roadmap':'Address under review');
+  action.textContent=tr(action.textContent);
   if(x.url){action.href=x.url;action.target='_blank';action.rel='noopener noreferrer'}
   const label=x.blocked?'Awaiting Registry check':{Apps:'Apps directory',Both:'Both directories',Review:'Check destination',Roadmap:'OneLink',OneLink:'OneLink'}[x.source];
-  card.append(row(node('small',x.category),star),node('h2',x.name),node('p',x.description),row(node('small',label),action));
+  card.append(row(node('small',tr(x.category)),star),node('h2',x.name),node('p',describe(x)),row(node('small',tr(label)),action));
   if(x.url&&status(x)==='linked'){
-   const send=node('button','Share');
+   const send=node('button',tr('Share'));
    send.className='share';
-   send.setAttribute('aria-label','Share '+x.name);
+   send.setAttribute('aria-label',tr('Share')+' '+x.name);
    send.onclick=()=>share(x);
    card.lastChild.insertBefore(send,action);
   }
@@ -181,5 +475,38 @@ form.onsubmit=e=>e.preventDefault();
 form.onreset=e=>{e.preventDefault();query.value='';filter.value='';setKind('all');saved.ariaPressed='false';render();query.focus()};
 query.oninput=filter.onchange=()=>render();
 saved.onclick=()=>{saved.ariaPressed=String(saved.ariaPressed!=='true');render()};
-render();
+let offlineState='';
+function connection(){
+ $('#connection').textContent=tr(navigator.onLine&&!document.documentElement.dataset.snapshot?offlineState:'Offline · Only the directory is available.');
+}
+function localize(){
+ document.documentElement.lang=lang;
+ for(const el of document.querySelectorAll('h1,header p,nav a,main>.row a,footer a,#saved,[type=reset],#copy,#close')){
+  el.dataset.original??=el.textContent;
+  el.textContent=tr(el.dataset.original);
+ }
+ for(const button of document.querySelectorAll('[data-lang]'))button.ariaPressed=String(button.dataset.lang===lang);
+ for(const button of kinds)button.textContent=tr(button.dataset.title)+' ('+catalog.filter(x=>accepts(x,button.dataset.kind)).length+')';
+ for(const option of filter.options)option.textContent=tr(option.value||'All categories');
+ filter.setAttribute('aria-label',tr('Category'));
+ query.placeholder=tr('Search applications');
+ query.setAttribute('aria-label',query.placeholder);
+ connection();render();
+}
+for(const button of document.querySelectorAll('[data-lang]'))button.onclick=()=>{
+ lang=button.dataset.lang;
+ try{localStorage.setItem(languageKey,lang)}catch{}
+ localize();
+};
+localize();
+addEventListener('online',connection);
+addEventListener('offline',connection);
+// Register only in the standalone preview directory. Never take over the main PWA.
+if(location.pathname==='/preview/directory/OneLink-Directory.html'&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register('./directory-sw.js',{scope:'./'}).then(async registration=>{
+  const ready=await navigator.serviceWorker.ready;
+  if(ready.scope!==registration.scope)return;
+  offlineState='Directory ready offline';connection();
+ }).catch(()=>{offlineState='Offline copy unavailable';connection()});
+}
 </script></body></html>
