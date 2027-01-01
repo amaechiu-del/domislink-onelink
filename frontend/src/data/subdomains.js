@@ -1,43 +1,18 @@
-// Public OneLink catalog. Keep private/admin services out of this file.
-export const subdomains = [
-  {
-    id: "store",
-    name: "DomisLink Store",
-    subdomain: "webstore",
-    url: "https://webstore.domislink.com",
-    icon: "🛍️",
-    category: "Commerce",
-    description: "A public storefront for DomisLink products and services.",
-    color: "#6366f1",
-  },
-  {
-    id: "builder",
-    name: "DomisLink Builder",
-    subdomain: "builder",
-    url: "https://builder.domislink.com",
-    icon: "🧱",
-    category: "Creation",
-    description: "Build and publish DomisLink pages and lightweight apps.",
-    color: "#8b5cf6",
-  },
-  {
-    id: "church",
-    name: "DomisLink Church",
-    subdomain: "church",
-    url: "https://church.domislink.com",
-    icon: "⛪",
-    category: "Community",
-    description: "Tools for church members, groups, events and communications.",
-    color: "#ec4899",
-  },
-  {
-    id: "business",
-    name: "DomisLink AI Business",
-    subdomain: "aibiz",
-    url: "https://aibiz.domislink.com",
-    icon: "💼",
-    category: "Business",
-    description: "Business workflows and intelligent customer-service tools.",
-    color: "#10b981",
-  },
-];
+import registry from "./public-app-registry.json";
+
+const PRESENTATION = {
+  store: { icon: "🛍️", category: "Commerce", description: "A public storefront for DomisLink products and services.", color: "#6366f1" },
+  builder: { icon: "🧱", category: "Creation", description: "Build and publish DomisLink pages and lightweight apps.", color: "#8b5cf6" },
+  church: { icon: "⛪", category: "Community", description: "Tools for church members, groups, events and communications.", color: "#ec4899" },
+  "ai-business": { icon: "💼", category: "Business", description: "Business workflows and intelligent customer-service tools.", color: "#10b981" }
+};
+
+export const subdomains = registry.publicApps.map((app) => {
+  const presentation = PRESENTATION[app.appId] ?? { icon: "🔗", category: "Public app", description: "Verified public DomisLink application.", color: "#6366f1" };
+  return {
+    ...app,
+    ...presentation,
+    subdomain: app.canonicalHost.split(".")[0],
+    url: `https://${app.canonicalHost}`
+  };
+});
