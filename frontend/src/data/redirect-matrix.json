@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "approvedMethods": ["GET", "HEAD"],
+    "preservePath": true,
+    "preserveQuery": true,
+    "unknownPath": "block-until-mapped",
+    "nonGet": "no-redirect-rule"
+  },
+  "routes": [
+    { "sourceHost": "apps.domislink.com", "sourcePath": "/", "target": "https://domislink.com/", "status": "proposed" },
+    { "sourceHost": "app.domislink.com", "sourcePath": "/", "target": "https://domislink.com/", "status": "proposed" }
+  ],
+  "requiredBeforeDnsChange": ["owner-approval", "hosted-2xx-or-302-check", "path-query-preservation-check", "loop-check", "private-service-leakage-check"]
+}
