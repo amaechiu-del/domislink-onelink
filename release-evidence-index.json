@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf",
+  "releaseState": "blocked",
+  "artifacts": [
+    {
+      "category": "catalog",
+      "path": "frontend/src/data/approved-public-catalog.json",
+      "sha256": "5e371345f7828dcfefbfb329f1fd746b9f5c2b454b3d71ad00e93156c03a40f1",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "projection",
+      "path": "projection-report.json",
+      "sha256": "02d12afb8f55212c67c0c672eb1098d3ebae60aa724055694451b71e1b382d96",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "approval",
+      "path": "owner-decision-form.json",
+      "sha256": "9d93e070461f075d7e4a64f433d1accefb52772384ac18614acb4462dea1dadc",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "approval",
+      "path": "central-registry-approvals.json",
+      "sha256": "1edc2ee20d385b3aeab66101702bf9e86067d967732741bf8d3fbd416ca2c6a9",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "approval",
+      "path": "approval-packet.json",
+      "sha256": "66b79a0a9c2edb84ffe8657e756397b5ee4cf4ca5e709cf462a9b406cb9c7ff8",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "redirects",
+      "path": "frontend/src/data/redirect-matrix.json",
+      "sha256": "48ac0a41823835daa623db4b226bb2b89200c46f21ccfc3b93f8df34f012f77a",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "security",
+      "path": "frontend/src/data/analytics-events.json",
+      "sha256": "99da76611b1e4a26707e15faf094f3baa93dc8f2306483fac93e14ef8a4b33fd",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "security",
+      "path": "release-manifest.json",
+      "sha256": "aab0da19ffc795eb5c89154e1e5e946d5513a6ffee0a33e624f89c718e4d5cc5",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "performance",
+      "path": "frontend/performance-budget.json",
+      "sha256": "5fc82b3aa46ca1a9fb8f5cb257d9f2ad78adda38e8f27d6d978591707677c2f0",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "inventory",
+      "path": "reports/public-app-inventory.json",
+      "sha256": "8ad5ff7c5c186cf450cbff79b8942a6f43db01d9c25c1e3ed493e1f66da725c5",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "reproducibility",
+      "path": "reports/release-evidence.json",
+      "sha256": "b7c28a6c950ef6af2c32be1c1bbb74134d0cfb5ec9b26f7d5ea877ad64e2bdd4",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "reproducibility",
+      "path": "reports/release-evidence.md",
+      "sha256": "e1ec1917043d6b2c8a7058f7e47c7acb99d6fc8e4d667a2dca044492ff9bb613",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "reproducibility",
+      "path": "reports/release-evidence-checksums.json",
+      "sha256": "a989978f650856ebf775d82ba79535b237a5159a9dd138c2774afebb5cf39b39",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    },
+    {
+      "category": "review",
+      "path": "final-reviewer-handoff.md",
+      "sha256": "149a4bab4657102bf8c750b3cdaa6534d9ea71752f1d4880067c7741d77388ee",
+      "evidenceCommitSha": "b3608d7a46754e98ce3e75dda7cb4c2c9b3452bf"
+    }
+  ],
+  "blockers": [
+    "explicit Central Registry owner approvals",
+    "authorized hosted HTTPS verification",
+    "verified SSO issuer/client/redirect configuration",
+    "consent and Registry approval for advertising/referrals/revenue"
+  ]
+}
