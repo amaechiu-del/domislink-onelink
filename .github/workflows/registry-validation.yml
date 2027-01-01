@@ -15,6 +15,10 @@ on:
       - "scripts/generate-release-evidence.mjs"
       - "scripts/validate-release-evidence.mjs"
       - "scripts/validate-release-evidence-regressions.mjs"
+      - "scripts/generate-release-evidence-index.mjs"
+      - "scripts/validate-release-evidence-index.mjs"
+      - "scripts/generate-reviewer-handoff.mjs"
+      - "scripts/validate-release-evidence-index-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
       - "projection-artifact-snapshot.json"
@@ -30,6 +34,8 @@ on:
       - "reports/release-evidence.json"
       - "reports/release-evidence.md"
       - "reports/release-evidence-checksums.json"
+      - "release-evidence-index.json"
+      - "release-reviewer-handoff.md"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   pull_request:
@@ -46,6 +52,10 @@ on:
       - "scripts/generate-release-evidence.mjs"
       - "scripts/validate-release-evidence.mjs"
       - "scripts/validate-release-evidence-regressions.mjs"
+      - "scripts/generate-release-evidence-index.mjs"
+      - "scripts/validate-release-evidence-index.mjs"
+      - "scripts/generate-reviewer-handoff.mjs"
+      - "scripts/validate-release-evidence-index-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
       - "projection-artifact-snapshot.json"
@@ -61,6 +71,8 @@ on:
       - "reports/release-evidence.json"
       - "reports/release-evidence.md"
       - "reports/release-evidence-checksums.json"
+      - "release-evidence-index.json"
+      - "release-reviewer-handoff.md"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
@@ -89,6 +101,10 @@ jobs:
       - run: node scripts/generate-release-evidence.mjs
       - run: node scripts/validate-release-evidence.mjs
       - run: node scripts/validate-release-evidence-regressions.mjs
+      - run: node scripts/generate-reviewer-handoff.mjs
+      - run: node scripts/generate-release-evidence-index.mjs
+      - run: node scripts/validate-release-evidence-index.mjs
+      - run: node scripts/validate-release-evidence-index-regressions.mjs
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
