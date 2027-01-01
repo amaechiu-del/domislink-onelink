@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "releaseState": "blocked",
+  "generatedAt": "2027-01-01T20:42:00Z",
+  "inventory": "reports/public-app-inventory.json",
+  "registryApprovals": "central-registry-approvals.json",
+  "redirectMatrix": "frontend/src/data/redirect-matrix.json",
+  "localEvidence": "reports/local-release-evidence.json",
+  "hostedReadiness": "hosted-preview-readiness.md",
+  "securityPolicy": "frontend/src/data/analytics-events.json",
+  "performanceBudget": "frontend/performance-budget.json",
+  "transitions": [
+    { "from": "blocked", "to": "preview-only", "status": "pending", "approver": null, "reason": null, "timestamp": null },
+    { "from": "preview-only", "to": "ready-after-hosted-verification", "status": "pending", "approver": null, "reason": null, "timestamp": null }
+  ],
+  "blockers": [
+    "Central Registry owner approval",
+    "authorized HTTPS hosted preview",
+    "verified SSO issuer, client and redirect URIs",
+    "consent and Registry approval for advertising/referrals/revenue"
+  ]
+}
