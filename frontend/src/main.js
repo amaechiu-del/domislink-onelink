@@ -1,8 +1,9 @@
 import "./styles.css";
+import catalog from "./data/approved-public-catalog.json";
 import registry from "./data/public-app-registry.json";
 import { subdomains } from "./data/subdomains.js";
 
-const ALLOWED_PUBLIC_HOSTS = new Set(registry.publicApps.map((app) => app.canonicalHost));
+const ALLOWED_PUBLIC_HOSTS = new Set(catalog.activeApps.map((app) => app.canonicalHost));
 
 function publicUrl(value) {
   try {
@@ -27,11 +28,7 @@ function renderCards() {
 
   for (const item of subdomains) {
     const url = publicUrl(item.url);
-    if (!url) {
-      console.warn("Skipped non-public OneLink entry:", item.id);
-      continue;
-    }
-
+    if (!url) continue;
     const card = document.createElement("a");
     card.href = url;
     card.target = "_blank";
@@ -59,21 +56,17 @@ function renderCards() {
     footer.append(text("span", new URL(url).hostname, "card-subdomain"), text("span", "Visit ↗", "card-visit-btn"));
 
     card.append(accent, icon, heading, text("p", item.description, "card-description"), footer);
-    card.addEventListener("mouseenter", () => {
-      card.style.boxShadow = `0 16px 48px ${item.color}22, 0 0 0 1px ${item.color}44`;
-    });
-    card.addEventListener("mouseleave", () => {
-      card.style.boxShadow = "";
-    });
     grid.appendChild(card);
   }
 
   const count = document.querySelector(".stat-value");
-  if (count) count.textContent = String(subdomains.length);
+  if (count) count.textContent = String(catalog.counts.active);
 
   const pending = document.getElementById("verification-status");
-  if (pending && registry.aliases.length) {
-    pending.textContent = `Verification pending for ${registry.aliases.length} legacy alias${registry.aliases.length === 1 ? "" : "es"}; no redirect or public app link is active until Registry and hosted checks pass.`;
+  if (pending) {
+    pending.textContent = catalog.counts.active
+      ? `${catalog.counts.active} approved public app${catalog.counts.active === 1 ? "" : "s"} available; ${catalog.counts.pending} pending approval.`
+      : `No public apps are approved for activation. ${catalog.counts.pending} app${catalog.counts.pending === 1 ? "" : "s"} remain pending Registry approval; legacy aliases are unverified.`;
   }
 }
 
