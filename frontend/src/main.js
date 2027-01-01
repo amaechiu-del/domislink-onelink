@@ -2,13 +2,12 @@ import "./styles.css";
 import registry from "./data/public-app-registry.json";
 import { subdomains } from "./data/subdomains.js";
 
-const PRIVATE_HOSTS = new Set(registry.privateServices);
+const ALLOWED_PUBLIC_HOSTS = new Set(registry.publicApps.map((app) => app.canonicalHost));
 
 function publicUrl(value) {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".domislink.com")) return null;
-    if (PRIVATE_HOSTS.has(url.hostname)) return null;
+    if (url.protocol !== "https:" || !ALLOWED_PUBLIC_HOSTS.has(url.hostname)) return null;
     return url.href;
   } catch {
     return null;
@@ -57,10 +56,7 @@ function renderCards() {
 
     const footer = document.createElement("div");
     footer.className = "card-footer";
-    footer.append(
-      text("span", new URL(url).hostname, "card-subdomain"),
-      text("span", "Visit ↗", "card-visit-btn"),
-    );
+    footer.append(text("span", new URL(url).hostname, "card-subdomain"), text("span", "Visit ↗", "card-visit-btn"));
 
     card.append(accent, icon, heading, text("p", item.description, "card-description"), footer);
     card.addEventListener("mouseenter", () => {
