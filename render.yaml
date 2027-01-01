@@ -1,14 +1,5 @@
 services:
   - type: web
-    name: domislink-backend
-    env: node
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
-    plan: free
-    autoDeploy: true
-
-  - type: web
     name: domislink-frontend
     env: static
     rootDir: frontend
