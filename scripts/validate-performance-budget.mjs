@@ -1,0 +1,22 @@
+import fs from "node:fs";
+import path from "node:path";
+import assert from "node:assert/strict";
+
+const root = new URL("../frontend/", import.meta.url);
+const budget = JSON.parse(fs.readFileSync(new URL("performance-budget.json", root), "utf8"));
+const dist = new URL("dist/", root);
+const files = [];
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full);
+    else files.push(full);
+  }
+}
+assert.ok(fs.existsSync(dist), "Build dist must exist before budget validation");
+walk(dist);
+const jsKb = files.filter((f) => f.endsWith(".js")).reduce((n, f) => n + fs.statSync(f).size, 0) / 1024;
+const cssKb = files.filter((f) => f.endsWith(".css")).reduce((n, f) => n + fs.statSync(f).size, 0) / 1024;
+assert.ok(jsKb <= budget.budgets.initialJavaScriptKb, `JS budget exceeded: ${jsKb.toFixed(1)}KB`);
+assert.ok(cssKb <= budget.budgets.initialCssKb, `CSS budget exceeded: ${cssKb.toFixed(1)}KB`);
+console.log(`Performance budgets passed: JS ${jsKb.toFixed(1)}KB, CSS ${cssKb.toFixed(1)}KB.`);
