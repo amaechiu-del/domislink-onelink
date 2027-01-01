@@ -5,7 +5,7 @@
 - Four public apps are represented consistently in the manifest, inventory and approval packet.
 - OneLink cards are generated from the public manifest.
 - Registry, redirect, release, browser-contract, privacy and performance checks pass locally.
-- Approval and transition validators pass while retaining blocked state.
+- Approval, transition and owner-decision validators pass while retaining blocked state.
 - Central Pay and administration services remain private.
 - Aliases remain unverified and redirects remain simulated.
 
@@ -14,6 +14,10 @@
 - Canonical routes under `domislink.com/apps/*`.
 - Future GET/HEAD alias redirect behavior preserving path and query.
 - Future SSO, consented advertising/referrals/revenue and hosted preview.
+
+## Owner decision intake
+
+See `owner-decision-form.json` and `owner-decision-summary.md`. Every field is pending and must be explicitly approved or rejected.
 
 ## Blockers and owner decisions
 
