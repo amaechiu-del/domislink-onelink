@@ -5,6 +5,7 @@ on:
     paths:
       - "frontend/**"
       - "scripts/validate-*.mjs"
+      - "scripts/generate-approved-catalog.mjs"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -18,6 +19,7 @@ on:
     paths:
       - "frontend/**"
       - "scripts/validate-*.mjs"
+      - "scripts/generate-approved-catalog.mjs"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -40,6 +42,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - run: node scripts/generate-approved-catalog.mjs
+      - run: node scripts/validate-approved-catalog.mjs
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
