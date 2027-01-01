@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2027-01-01",
+  "canonicalHub": "https://domislink.com",
+  "verifiedApps": [
+    { "appId": "store", "owner": "DomisLink", "canonicalRoute": "/apps/store", "canonicalHost": "webstore.domislink.com", "evidenceStatus": "manifest-verified" },
+    { "appId": "builder", "owner": "DomisLink", "canonicalRoute": "/apps/builder", "canonicalHost": "builder.domislink.com", "evidenceStatus": "manifest-verified" },
+    { "appId": "church", "owner": "DomisLink", "canonicalRoute": "/apps/church", "canonicalHost": "church.domislink.com", "evidenceStatus": "manifest-verified" },
+    { "appId": "ai-business", "owner": "DomisLink", "canonicalRoute": "/apps/ai-business", "canonicalHost": "aibiz.domislink.com", "evidenceStatus": "manifest-verified" }
+  ],
+  "unresolvedAliases": [
+    { "host": "apps.domislink.com", "status": "unverified", "evidenceStatus": "hosted-validation-required" },
+    { "host": "app.domislink.com", "status": "unverified", "evidenceStatus": "hosted-validation-required" }
+  ],
+  "privateExclusions": ["pay.domislink.com", "sso.domislink.com", "sec.domislink.com", "analytics.domislink.com", "api.domislink.com", "dashboard.domislink.com", "admin.domislink.com"],
+  "releaseStatus": "blocked-pending-owner-and-hosted-verification"
+}
