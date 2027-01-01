@@ -5,11 +5,13 @@ on:
     paths:
       - "frontend/**"
       - "scripts/validate-*.mjs"
+      - "reports/**"
       - ".github/workflows/registry-validation.yml"
   pull_request:
     paths:
       - "frontend/**"
       - "scripts/validate-*.mjs"
+      - "reports/**"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
 
@@ -26,6 +28,7 @@ jobs:
           node-version: "22"
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
+      - run: node scripts/validate-release-candidate.mjs
       - run: npm ci
         working-directory: frontend
       - run: npm run build
