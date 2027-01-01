@@ -9,6 +9,7 @@ on:
       - "central-registry-approvals.json"
       - "approval-packet.json"
       - "owner-decision-form.json"
+      - "approval-audit.json"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   pull_request:
@@ -19,6 +20,7 @@ on:
       - "central-registry-approvals.json"
       - "approval-packet.json"
       - "owner-decision-form.json"
+      - "approval-audit.json"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
@@ -42,6 +44,7 @@ jobs:
       - run: node scripts/validate-approval-packet.mjs
       - run: node scripts/validate-handoff-consistency.mjs
       - run: node scripts/validate-owner-decisions.mjs
+      - run: node scripts/validate-approval-audit.mjs
       - run: npm ci
         working-directory: frontend
       - run: npm run build
