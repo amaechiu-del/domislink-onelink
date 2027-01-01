@@ -1,0 +1,20 @@
+import fs from "node:fs";
+import assert from "node:assert/strict";
+import { loadProjection, markdownFor, sha256, stableJson } from "./projection-artifact.mjs";
+
+const projectionJson = fs.readFileSync(new URL("../projection-report.json", import.meta.url), "utf8");
+const projectionMd = fs.readFileSync(new URL("../projection-report.md", import.meta.url), "utf8");
+const projection = loadProjection();
+assert.equal(projectionJson, stableJson(projection), "projection JSON is stale or tampered");
+assert.equal(projectionMd, markdownFor(projection), "projection Markdown is stale or tampered");
+const snapshot = JSON.parse(fs.readFileSync(new URL("../projection-artifact-snapshot.json", import.meta.url), "utf8"));
+for (const [file, expected] of Object.entries(snapshot)) {
+  const actual = sha256(fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
+  assert.equal(actual, expected, `stale checksum: ${file}`);
+}
+assert.equal(projection.releaseState, "blocked");
+assert.equal(projection.redirects.status, "simulated");
+assert.equal(projection.sso.active, false);
+assert.equal(projection.monetization.active, false);
+assert.equal(projection.privacy.centralPay, "private");
+console.log("Projection integrity passed: canonical artifacts, checksums and safety state agree.");
