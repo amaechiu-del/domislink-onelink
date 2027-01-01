@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "default": "disabled-until-consent",
+  "events": [
+    { "name": "public_app_card_view", "data": ["appId"], "personalData": false },
+    { "name": "public_app_open", "data": ["appId"], "personalData": false },
+    { "name": "lite_mode_toggle", "data": ["enabled"], "personalData": false }
+  ],
+  "forbidden": ["email", "phone", "userId", "tenantId", "paymentData", "accessToken", "ipAddress"],
+  "retention": "minimum-required"
+}
