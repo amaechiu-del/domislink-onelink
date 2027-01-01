@@ -1,15 +1,8 @@
 import "./styles.css";
+import registry from "./data/public-app-registry.json";
 import { subdomains } from "./data/subdomains.js";
 
-const PRIVATE_HOSTS = new Set([
-  "pay.domislink.com",
-  "sso.domislink.com",
-  "sec.domislink.com",
-  "analytics.domislink.com",
-  "api.domislink.com",
-  "dashboard.domislink.com",
-  "admin.domislink.com",
-]);
+const PRIVATE_HOSTS = new Set(registry.privateServices);
 
 function publicUrl(value) {
   try {
@@ -81,6 +74,11 @@ function renderCards() {
 
   const count = document.querySelector(".stat-value");
   if (count) count.textContent = String(subdomains.length);
+
+  const pending = document.getElementById("verification-status");
+  if (pending && registry.aliases.length) {
+    pending.textContent = `Verification pending for ${registry.aliases.length} legacy alias${registry.aliases.length === 1 ? "" : "es"}; no redirect or public app link is active until Registry and hosted checks pass.`;
+  }
 }
 
 renderCards();
