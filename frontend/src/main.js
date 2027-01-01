@@ -65,27 +65,22 @@ function renderCards() {
     const footer = document.createElement("div");
     footer.className = "card-footer";
     footer.append(
-      text("span", `${new URL(url).hostname}`, "card-subdomain"),
+      text("span", new URL(url).hostname, "card-subdomain"),
       text("span", "Visit ↗", "card-visit-btn"),
     );
 
-    card.append(
-      accent,
-      icon,
-      heading,
-      text("p", item.description, "card-description"),
-      footer,
-    );
-
+    card.append(accent, icon, heading, text("p", item.description, "card-description"), footer);
     card.addEventListener("mouseenter", () => {
       card.style.boxShadow = `0 16px 48px ${item.color}22, 0 0 0 1px ${item.color}44`;
     });
     card.addEventListener("mouseleave", () => {
       card.style.boxShadow = "";
     });
-
     grid.appendChild(card);
   }
+
+  const count = document.querySelector(".stat-value");
+  if (count) count.textContent = String(subdomains.length);
 }
 
 renderCards();
