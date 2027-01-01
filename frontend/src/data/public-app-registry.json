@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "Central Registry approval queue",
+  "canonicalHub": "https://domislink.com",
+  "publicApps": [
+    {
+      "appId": "store",
+      "name": "DomisLink Store",
+      "owner": "DomisLink",
+      "canonicalRoute": "/apps/store",
+      "canonicalHost": "webstore.domislink.com",
+      "publicStatus": "verified",
+      "sso": "not-required",
+      "pwa": { "installable": "unverified", "liteMode": "unverified", "offline": "unverified" },
+      "consent": { "advertising": "registry-and-user-consent-required", "referrals": "registry-and-user-consent-required", "revenue": "registry-and-user-consent-required" },
+      "analytics": "privacy-safe-consented-events-only"
+    },
+    {
+      "appId": "builder",
+      "name": "DomisLink Builder",
+      "owner": "DomisLink",
+      "canonicalRoute": "/apps/builder",
+      "canonicalHost": "builder.domislink.com",
+      "publicStatus": "verified",
+      "sso": "not-required",
+      "pwa": { "installable": "unverified", "liteMode": "unverified", "offline": "unverified" },
+      "consent": { "advertising": "registry-and-user-consent-required", "referrals": "registry-and-user-consent-required", "revenue": "registry-and-user-consent-required" },
+      "analytics": "privacy-safe-consented-events-only"
+    },
+    {
+      "appId": "church",
+      "name": "DomisLink Church",
+      "owner": "DomisLink",
+      "canonicalRoute": "/apps/church",
+      "canonicalHost": "church.domislink.com",
+      "publicStatus": "verified",
+      "sso": "not-required",
+      "pwa": { "installable": "unverified", "liteMode": "unverified", "offline": "unverified" },
+      "consent": { "advertising": "registry-and-user-consent-required", "referrals": "registry-and-user-consent-required", "revenue": "registry-and-user-consent-required" },
+      "analytics": "privacy-safe-consented-events-only"
+    },
+    {
+      "appId": "ai-business",
+      "name": "DomisLink AI Business",
+      "owner": "DomisLink",
+      "canonicalRoute": "/apps/ai-business",
+      "canonicalHost": "aibiz.domislink.com",
+      "publicStatus": "verified",
+      "sso": "not-required",
+      "pwa": { "installable": "unverified", "liteMode": "unverified", "offline": "unverified" },
+      "consent": { "advertising": "registry-and-user-consent-required", "referrals": "registry-and-user-consent-required", "revenue": "registry-and-user-consent-required" },
+      "analytics": "privacy-safe-consented-events-only"
+    }
+  ],
+  "privateServices": ["pay.domislink.com", "sso.domislink.com", "sec.domislink.com", "analytics.domislink.com", "api.domislink.com", "dashboard.domislink.com", "admin.domislink.com"],
+  "aliases": [
+    { "host": "apps.domislink.com", "status": "unverified", "target": null, "decision": "owner-approval-and-hosted-validation-required" },
+    { "host": "app.domislink.com", "status": "unverified", "target": null, "decision": "owner-approval-and-hosted-validation-required" }
+  ]
+}
