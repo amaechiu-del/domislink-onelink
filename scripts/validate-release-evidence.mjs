@@ -1,0 +1,21 @@
+import fs from "node:fs";
+import crypto from "node:crypto";
+import assert from "node:assert/strict";
+
+const root = new URL("../", import.meta.url);
+const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+const hash = (file) => crypto.createHash("sha256").update(read(file)).digest("hex");
+const evidence = JSON.parse(read("reports/release-evidence.json"));
+const form = JSON.parse(read("owner-decision-form.json"));
+const redirects = JSON.parse(read("frontend/src/data/redirect-matrix.json"));
+const catalog = JSON.parse(read("frontend/src/data/approved-public-catalog.json"));
+assert.equal(evidence.releaseState, "blocked");
+assert.equal(form.releaseState, "blocked");
+assert.equal(catalog.releaseState, "blocked");
+assert.equal(redirects.routes.some((route) => route.status === "active"), false);
+assert.equal(catalog.activeAliases.length, 0);
+assert.equal(evidence.reproducibility.byteIdentical, true);
+assert.equal(evidence.reproducibility.runs, 2);
+for (const [file, expected] of Object.entries(evidence.sourceChecksums)) assert.equal(hash(file), expected, `source checksum drift: ${file}`);
+for (const [file, expected] of Object.entries(evidence.generatedChecksums)) assert.equal(hash(file), expected, `generated checksum drift: ${file}`);
+console.log("Release evidence validation passed: blocked state, checksums, reproducibility and safety gates agree.");
