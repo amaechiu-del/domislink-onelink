@@ -9,8 +9,8 @@ const run = (fixture) => {
 assert.throws(run({ apps: [{ appId: "missing", owner: "approved", canonicalRoute: "approved", publicPrivate: "approved", canonicalHost: "missing.domislink.com" }] }));
 assert.throws(run({ apps: [{ appId: "private", owner: "approved", canonicalRoute: "approved", publicPrivate: "approved", canonicalHost: "pay.domislink.com", evidenceRef: "fixtures/store-evidence.md" }] }));
 assert.throws(run({ apps: [
-  { appId: "one", owner: "approved", canonicalRoute: "same", publicPrivate: "approved", canonicalHost: "one.domislink.com", evidenceRef: "fixtures/store-evidence.md" },
-  { appId: "two", owner: "approved", canonicalRoute: "same", publicPrivate: "approved", canonicalHost: "two.domislink.com", evidenceRef: "fixtures/store-evidence.md" }
+  { appId: "one", owner: "approved", canonicalRoute: "approved", publicPrivate: "approved", route: "same", canonicalHost: "one.domislink.com", evidenceRef: "fixtures/store-evidence.md" },
+  { appId: "two", owner: "approved", canonicalRoute: "approved", publicPrivate: "approved", route: "same", canonicalHost: "two.domislink.com", evidenceRef: "fixtures/store-evidence.md" }
 ] }));
 const pending = JSON.parse(execFileSync(process.execPath, ["scripts/simulate-approved-catalog.mjs", "fixtures/approval-simulation.json"], { encoding: "utf8" }));
 assert.deepEqual(pending.activeAliases, []);
