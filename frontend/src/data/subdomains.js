@@ -1,4 +1,4 @@
-import registry from "./public-app-registry.json";
+import catalog from "./approved-public-catalog.json";
 
 const PRESENTATION = {
   store: { icon: "🛍️", category: "Commerce", description: "A public storefront for DomisLink products and services.", color: "#6366f1" },
@@ -7,8 +7,8 @@ const PRESENTATION = {
   "ai-business": { icon: "💼", category: "Business", description: "Business workflows and intelligent customer-service tools.", color: "#10b981" }
 };
 
-export const subdomains = registry.publicApps.map((app) => {
-  const presentation = PRESENTATION[app.appId] ?? { icon: "🔗", category: "Public app", description: "Verified public DomisLink application.", color: "#6366f1" };
+export const subdomains = catalog.activeApps.map((app) => {
+  const presentation = PRESENTATION[app.appId] ?? { icon: "🔗", category: "Public app", description: "Approved public DomisLink application.", color: "#6366f1" };
   return {
     ...app,
     ...presentation,
