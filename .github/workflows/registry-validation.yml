@@ -7,7 +7,9 @@ on:
       - "scripts/validate-*.mjs"
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
+      - "scripts/audit-catalog-projection.mjs"
       - "fixtures/**"
+      - "catalog-projection-snapshot.json"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -23,7 +25,9 @@ on:
       - "scripts/validate-*.mjs"
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
+      - "scripts/audit-catalog-projection.mjs"
       - "fixtures/**"
+      - "catalog-projection-snapshot.json"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -50,6 +54,8 @@ jobs:
       - run: node scripts/validate-approved-catalog.mjs
       - run: node scripts/validate-catalog-scenarios.mjs
       - run: node scripts/validate-catalog-simulation.mjs
+      - run: node scripts/audit-catalog-projection.mjs
+      - run: node scripts/validate-catalog-regressions.mjs
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
