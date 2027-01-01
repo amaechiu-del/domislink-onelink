@@ -13,8 +13,9 @@ for (const app of fixture.apps) {
   if (state.every((value) => value === "approved")) {
     if (!/^[-a-z0-9]+\.domislink\.com$/.test(app.canonicalHost) || privateHosts.has(app.canonicalHost)) throw new Error(`invalid or private host: ${app.appId}`);
     if (!app.evidenceRef || !fs.existsSync(app.evidenceRef)) throw new Error(`missing evidence: ${app.appId}`);
-    if (routes.has(app.canonicalRoute)) throw new Error(`duplicate route: ${app.appId}`);
-    routes.add(app.canonicalRoute);
+    const route = app.route ?? app.appId;
+    if (routes.has(route)) throw new Error(`duplicate route: ${app.appId}`);
+    routes.add(route);
     active.push(app);
   } else if (state.some((value) => value === "rejected")) rejected.push(app.appId);
   else pending.push(app.appId);
