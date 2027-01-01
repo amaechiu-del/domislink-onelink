@@ -1,7 +1,14 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "entries": [],
-  "requiredFields": ["approver", "decision", "reason", "timestamp", "evidenceRef"],
+  "pendingRequirements": [
+    { "key": "registry-owners-routes", "responsibleApprover": "pending", "requiredEvidence": "Central Registry owner record and canonical route approval" },
+    { "key": "alias-disposition", "responsibleApprover": "pending", "requiredEvidence": "Owner decision and hosted alias test" },
+    { "key": "redirect-policy", "responsibleApprover": "pending", "requiredEvidence": "GET/HEAD path-query and negative-method evidence" },
+    { "key": "sso-configuration", "responsibleApprover": "pending", "requiredEvidence": "Verified issuer, client and redirect URI allowlist" },
+    { "key": "monetization-consent", "responsibleApprover": "pending", "requiredEvidence": "Consent and Registry approval record" }
+  ],
+  "requiredFields": ["approver", "decision", "reason", "remediation", "timestamp", "evidenceRef"],
   "allowedDecisions": ["approved", "rejected", "pending"],
   "releaseState": "blocked"
 }
