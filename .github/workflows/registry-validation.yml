@@ -8,8 +8,15 @@ on:
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
       - "scripts/audit-catalog-projection.mjs"
+      - "scripts/projection-artifact.mjs"
+      - "scripts/generate-projection-artifacts.mjs"
+      - "scripts/validate-projection-integrity.mjs"
+      - "scripts/validate-projection-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
+      - "projection-artifact-snapshot.json"
+      - "projection-report.json"
+      - "projection-report.md"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -26,8 +33,15 @@ on:
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
       - "scripts/audit-catalog-projection.mjs"
+      - "scripts/projection-artifact.mjs"
+      - "scripts/generate-projection-artifacts.mjs"
+      - "scripts/validate-projection-integrity.mjs"
+      - "scripts/validate-projection-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
+      - "projection-artifact-snapshot.json"
+      - "projection-report.json"
+      - "projection-report.md"
       - "reports/**"
       - "central-registry-approvals.json"
       - "approval-packet.json"
@@ -56,6 +70,10 @@ jobs:
       - run: node scripts/validate-catalog-simulation.mjs
       - run: node scripts/audit-catalog-projection.mjs
       - run: node scripts/validate-catalog-regressions.mjs
+      - run: node scripts/generate-projection-artifacts.mjs
+      - run: git diff --exit-code -- projection-report.json projection-report.md frontend/src/data/approved-public-catalog.json
+      - run: node scripts/validate-projection-integrity.mjs
+      - run: node scripts/validate-projection-regressions.mjs
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
