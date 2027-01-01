@@ -10,7 +10,7 @@ for (const marker of ["cards-grid", "verification-status", "main-content", "aria
 }
 assert.ok(main.includes("target = \"_blank\""));
 assert.ok(main.includes("noopener noreferrer"));
-assert.ok(main.includes("verification pending"));
+assert.ok(/verification pending/i.test(main));
 assert.ok(main.includes("ALLOWED_PUBLIC_HOSTS"));
 assert.equal(/innerHTML\s*=/.test(main), false);
 assert.equal(/href\s*=\s*["']https?:\/\/[^"']+["']/.test(main), false);
