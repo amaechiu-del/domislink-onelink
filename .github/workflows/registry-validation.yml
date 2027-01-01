@@ -7,6 +7,7 @@ on:
       - "scripts/validate-*.mjs"
       - "reports/**"
       - "central-registry-approvals.json"
+      - "approval-packet.json"
       - ".github/workflows/registry-validation.yml"
   pull_request:
     paths:
@@ -14,6 +15,7 @@ on:
       - "scripts/validate-*.mjs"
       - "reports/**"
       - "central-registry-approvals.json"
+      - "approval-packet.json"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
 
@@ -33,6 +35,7 @@ jobs:
       - run: node scripts/validate-release-candidate.mjs
       - run: node scripts/browser-contract-smoke.mjs
       - run: node scripts/validate-approvals.mjs
+      - run: node scripts/validate-approval-packet.mjs
       - run: npm ci
         working-directory: frontend
       - run: npm run build
