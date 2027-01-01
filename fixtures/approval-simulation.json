@@ -1,0 +1,11 @@
+{
+  "apps": [
+    { "appId": "store", "owner": "approved", "canonicalRoute": "approved", "publicPrivate": "approved", "canonicalHost": "webstore.domislink.com", "evidenceRef": "fixtures/store-evidence.md" },
+    { "appId": "builder", "owner": "pending", "canonicalRoute": "pending", "publicPrivate": "pending", "canonicalHost": "builder.domislink.com" },
+    { "appId": "church", "owner": "rejected", "canonicalRoute": "rejected", "publicPrivate": "rejected", "canonicalHost": "church.domislink.com" }
+  ],
+  "aliases": {
+    "apps.domislink.com": "pending",
+    "app.domislink.com": "pending"
+  }
+}
