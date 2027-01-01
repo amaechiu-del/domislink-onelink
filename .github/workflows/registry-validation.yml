@@ -6,12 +6,14 @@ on:
       - "frontend/**"
       - "scripts/validate-*.mjs"
       - "reports/**"
+      - "central-registry-approvals.json"
       - ".github/workflows/registry-validation.yml"
   pull_request:
     paths:
       - "frontend/**"
       - "scripts/validate-*.mjs"
       - "reports/**"
+      - "central-registry-approvals.json"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
 
@@ -30,6 +32,7 @@ jobs:
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
       - run: node scripts/browser-contract-smoke.mjs
+      - run: node scripts/validate-approvals.mjs
       - run: npm ci
         working-directory: frontend
       - run: npm run build
