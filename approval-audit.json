@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "entries": [],
+  "requiredFields": ["approver", "decision", "reason", "timestamp", "evidenceRef"],
+  "allowedDecisions": ["approved", "rejected", "pending"],
+  "releaseState": "blocked"
+}
