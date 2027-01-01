@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "releaseState": "blocked",
+  "allowedValues": ["approved", "rejected", "pending"],
+  "apps": [
+    { "appId": "store", "owner": "pending", "canonicalRoute": "pending", "publicPrivate": "pending" },
+    { "appId": "builder", "owner": "pending", "canonicalRoute": "pending", "publicPrivate": "pending" },
+    { "appId": "church", "owner": "pending", "canonicalRoute": "pending", "publicPrivate": "pending" },
+    { "appId": "ai-business", "owner": "pending", "canonicalRoute": "pending", "publicPrivate": "pending" }
+  ],
+  "aliases": {
+    "apps.domislink.com": "pending",
+    "app.domislink.com": "pending"
+  },
+  "redirects": {
+    "getHeadPolicy": "pending",
+    "unknownPathBehavior": "pending",
+    "nonGetBehavior": "pending"
+  },
+  "sso": {
+    "issuer": "pending",
+    "client": "pending",
+    "redirectUris": "pending"
+  },
+  "monetization": {
+    "advertisingConsent": "pending",
+    "referralConsent": "pending",
+    "revenueConsent": "pending"
+  },
+  "centralPay": "private"
+}
