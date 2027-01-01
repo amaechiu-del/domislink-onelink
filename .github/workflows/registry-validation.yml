@@ -12,6 +12,9 @@ on:
       - "scripts/generate-projection-artifacts.mjs"
       - "scripts/validate-projection-integrity.mjs"
       - "scripts/validate-projection-regressions.mjs"
+      - "scripts/generate-release-evidence.mjs"
+      - "scripts/validate-release-evidence.mjs"
+      - "scripts/validate-release-evidence-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
       - "projection-artifact-snapshot.json"
@@ -24,6 +27,9 @@ on:
       - "approval-audit.json"
       - "release-manifest.json"
       - "release-baseline.json"
+      - "reports/release-evidence.json"
+      - "reports/release-evidence.md"
+      - "reports/release-evidence-checksums.json"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   pull_request:
@@ -37,6 +43,9 @@ on:
       - "scripts/generate-projection-artifacts.mjs"
       - "scripts/validate-projection-integrity.mjs"
       - "scripts/validate-projection-regressions.mjs"
+      - "scripts/generate-release-evidence.mjs"
+      - "scripts/validate-release-evidence.mjs"
+      - "scripts/validate-release-evidence-regressions.mjs"
       - "fixtures/**"
       - "catalog-projection-snapshot.json"
       - "projection-artifact-snapshot.json"
@@ -49,6 +58,9 @@ on:
       - "approval-audit.json"
       - "release-manifest.json"
       - "release-baseline.json"
+      - "reports/release-evidence.json"
+      - "reports/release-evidence.md"
+      - "reports/release-evidence-checksums.json"
       - "*.md"
       - ".github/workflows/registry-validation.yml"
   workflow_dispatch:
@@ -74,6 +86,9 @@ jobs:
       - run: git diff --exit-code -- projection-report.json projection-report.md frontend/src/data/approved-public-catalog.json
       - run: node scripts/validate-projection-integrity.mjs
       - run: node scripts/validate-projection-regressions.mjs
+      - run: node scripts/generate-release-evidence.mjs
+      - run: node scripts/validate-release-evidence.mjs
+      - run: node scripts/validate-release-evidence-regressions.mjs
       - run: node scripts/validate-public-registry.mjs
       - run: node scripts/validate-redirect-matrix.mjs
       - run: node scripts/validate-release-candidate.mjs
