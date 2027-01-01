@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 const root = new URL("../frontend/", import.meta.url);
 const manifest = JSON.parse(fs.readFileSync(new URL("src/data/public-app-registry.json", root), "utf8"));
 const matrix = JSON.parse(fs.readFileSync(new URL("src/data/redirect-matrix.json", root), "utf8"));
-const privateHosts = new Set(manifest.privateServices);
+const privateHosts = new Set(["pay.domislink.com", "sso.domislink.com", "sec.domislink.com", "analytics.domislink.com", "api.domislink.com", "dashboard.domislink.com", "admin.domislink.com"]);
 
 assert.equal(manifest.schemaVersion, 1);
 assert.ok(manifest.publicApps.length > 0);
