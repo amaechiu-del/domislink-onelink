@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 
 const root = new URL("../frontend/", import.meta.url);
 const budget = JSON.parse(fs.readFileSync(new URL("performance-budget.json", root), "utf8"));
-const dist = new URL("dist/", root);
+const dist = fileURLToPath(new URL("dist/", root));
 const files = [];
 function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
