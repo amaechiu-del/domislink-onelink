@@ -1,34 +1,81 @@
 import "./styles.css";
 import { subdomains } from "./data/subdomains.js";
 
+const PRIVATE_HOSTS = new Set([
+  "pay.domislink.com",
+  "sso.domislink.com",
+  "sec.domislink.com",
+  "analytics.domislink.com",
+  "api.domislink.com",
+  "dashboard.domislink.com",
+  "admin.domislink.com",
+]);
+
+function publicUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !url.hostname.endsWith(".domislink.com")) return null;
+    if (PRIVATE_HOSTS.has(url.hostname)) return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+}
+
+function text(tag, value, className = "") {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+
 function renderCards() {
   const grid = document.getElementById("cards-grid");
+  if (!grid) return;
 
-  subdomains.forEach((item) => {
+  for (const item of subdomains) {
+    const url = publicUrl(item.url);
+    if (!url) {
+      console.warn("Skipped non-public OneLink entry:", item.id);
+      continue;
+    }
+
     const card = document.createElement("a");
-    card.href = item.url;
+    card.href = url;
     card.target = "_blank";
     card.rel = "noopener noreferrer";
     card.className = "card";
     card.setAttribute("aria-label", `Visit ${item.name} — ${item.category}`);
 
-    card.innerHTML = `
-      <div class="card-accent" style="background: linear-gradient(90deg, ${item.color}, ${item.color}99);"></div>
-      <div class="card-icon-wrap" style="background: ${item.color}22; color: ${item.color};">
-        <span role="img" aria-hidden="true">${item.icon}</span>
-      </div>
-      <div>
-        <p class="card-category" style="color: ${item.color};">${item.category}</p>
-        <h3 class="card-name">${item.name}</h3>
-      </div>
-      <p class="card-description">${item.description}</p>
-      <div class="card-footer">
-        <span class="card-subdomain">${item.subdomain}.domislink.com</span>
-        <span class="card-visit-btn" aria-hidden="true">
-          Visit <span class="arrow">↗</span>
-        </span>
-      </div>
-    `;
+    const accent = document.createElement("div");
+    accent.className = "card-accent";
+    accent.style.background = `linear-gradient(90deg, ${item.color}, ${item.color}99)`;
+
+    const icon = document.createElement("div");
+    icon.className = "card-icon-wrap";
+    icon.style.background = `${item.color}22`;
+    icon.style.color = item.color;
+    icon.append(text("span", item.icon));
+
+    const heading = document.createElement("div");
+    const category = text("p", item.category, "card-category");
+    category.style.color = item.color;
+    heading.append(category, text("h3", item.name, "card-name"));
+
+    const footer = document.createElement("div");
+    footer.className = "card-footer";
+    footer.append(
+      text("span", `${new URL(url).hostname}`, "card-subdomain"),
+      text("span", "Visit ↗", "card-visit-btn"),
+    );
+
+    card.append(
+      accent,
+      icon,
+      heading,
+      text("p", item.description, "card-description"),
+      footer,
+    );
 
     card.addEventListener("mouseenter", () => {
       card.style.boxShadow = `0 16px 48px ${item.color}22, 0 0 0 1px ${item.color}44`;
@@ -38,7 +85,7 @@ function renderCards() {
     });
 
     grid.appendChild(card);
-  });
+  }
 }
 
 renderCards();
