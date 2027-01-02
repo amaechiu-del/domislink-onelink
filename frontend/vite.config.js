@@ -1,4 +1,5 @@
 import {defineConfig} from 'vite';
+import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 
 export default defineConfig({
@@ -7,7 +8,7 @@ export default defineConfig({
     enforce: 'post',
     generateBundle(_, bundle) {
       const assets = Object.keys(bundle).filter(name => name.startsWith('assets/')).sort();
-      const version = createHash('sha256').update(JSON.stringify(assets)).digest('hex').slice(0,16);
+      const version = createHash('sha256').update(readFileSync('index.html')).update(JSON.stringify(assets)).digest('hex').slice(0,16);
       this.emitFile({type:'asset',fileName:'onelink-sw.js',source:`
 const cacheName = 'onelink-shell-${version}';
 const assets = ${JSON.stringify(assets.map(name=>'/'+name))};
@@ -21,7 +22,8 @@ self.addEventListener('fetch', event => {
   const u = new URL(event.request.url);
   if (u.origin !== location.origin || event.request.method !== 'GET' || u.search) return;
   if (u.pathname === '/' || assets.includes(u.pathname)) {
-    event.respondWith(fetch(event.request).catch(async () => (await caches.open(cacheName)).match(u.pathname)));
+    event.respondWith(caches.open(cacheName).then(async cache =>
+      (await cache.match(u.pathname)) || fetch(event.request)));
   }
 });`});
     }
