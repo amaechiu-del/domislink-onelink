@@ -4,7 +4,7 @@ const PRESENTATION = {
   store: { icon: "🛍️", category: "Commerce", description: "A public storefront for DomisLink products and services.", color: "#6366f1" },
   builder: { icon: "🧱", category: "Creation", description: "Build and publish DomisLink pages and lightweight apps.", color: "#8b5cf6" },
   church: { icon: "⛪", category: "Community", description: "Tools for church members, groups, events and communications.", color: "#ec4899" },
-  "ai-business": { icon: "💼", category: "Business", description: "Business workflows and intelligent customer-service tools.", color: "#10b981" }
+  "ai-business": { name: "DomisLink AIBiz", icon: "💼", category: "Business", description: "Business workflows and intelligent customer-service tools.", color: "#10b981" }
 };
 
 export const subdomains = catalog.activeApps.map((app) => {

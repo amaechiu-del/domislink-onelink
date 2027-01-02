@@ -7,8 +7,8 @@ export default defineConfig({
     name: 'onelink-offline',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const assets = Object.keys(bundle).filter(name => name.startsWith('assets/')).sort();
-      const version = createHash('sha256').update(readFileSync('index.html')).update(JSON.stringify(assets)).digest('hex').slice(0,16);
+      const assets = [...Object.keys(bundle).filter(name => name.startsWith('assets/')), 'manifest.webmanifest','onelink.svg'].sort();
+      const version = createHash('sha256').update(readFileSync('index.html')).update(readFileSync('public/manifest.webmanifest')).update(readFileSync('public/onelink.svg')).update(JSON.stringify(assets)).digest('hex').slice(0,16);
       this.emitFile({type:'asset',fileName:'onelink-sw.js',source:`
 const cacheName = 'onelink-shell-${version}';
 const assets = ${JSON.stringify(assets.map(name=>'/'+name))};

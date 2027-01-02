@@ -8,7 +8,7 @@
     <meta property="og:description" content="Discover verified public DomisLink applications." />
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#6366f1" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>" />
+    <link rel="icon" href="/onelink.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>DomisLink OneLink</title>
   </head>
@@ -20,7 +20,7 @@
             <div class="logo-icon" aria-hidden="true">🔗</div>
             DomisLink
           </a>
-          <span class="nav-badge">OneLink</span>
+          <button id="home">↩ OneLink</button>
         </div>
       </nav>
     </header>
@@ -46,10 +46,19 @@
             <div class="tools">
               <input id="query" type="search" aria-label="Search apps" placeholder="Search apps">
               <select id="filter" aria-label="View"></select>
-              <select id="language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select>
+              <select id="language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="sw">Kiswahili</option><option value="de">Deutsch</option></select>
               <button id="lite" aria-pressed="false">Lite</button>
             </div>
           </div>
+          <div id="pins" class="tools"></div>
+          <dialog id="share" aria-labelledby="share-title">
+            <h2 id="share-title"></h2>
+            <canvas aria-hidden="true"></canvas>
+            <input readonly aria-label="OneLink URL">
+            <button id="copy"></button>
+            <button id="send"></button>
+            <form method="dialog"><button id="close"></button></form>
+          </dialog>
           <div id="cards-grid" class="cards-grid" role="list" aria-label="Public DomisLink applications"></div>
           <p id="verification-status" class="section-subtitle" role="status" aria-live="polite"></p>
         </div>

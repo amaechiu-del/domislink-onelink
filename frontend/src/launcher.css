@@ -21,3 +21,15 @@ button[aria-pressed=true]{background:#38329a;color:white}
   .tools select,.tools button{padding:6px;font-size:14px}
   .tools input{flex-basis:100%}
 }
+
+#home{font-size:14px}
+#pins[hidden]{display:none}
+#pins button{color:white;background:#352e70}
+#cards-grid button{margin:6px 4px 0 0}
+dialog{margin:auto;width:min(92vw,360px);padding:18px;border:0;border-radius:22px;text-align:center;color:#1c1848;background:#f2f1ff}
+dialog::backdrop{background:#100c28bf}
+dialog canvas,dialog input{display:block;max-width:100%;margin:12px auto}
+dialog canvas[hidden]{display:none}
+dialog input{width:100%;padding:10px;font-size:16px}
+dialog form{margin-top:10px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
