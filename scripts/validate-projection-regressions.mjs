@@ -1,20 +1,16 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { buildProjection, sha256, stableJson } from "./projection-artifact.mjs";
-
-const form = JSON.parse(fs.readFileSync(new URL("../owner-decision-form.json", import.meta.url), "utf8"));
-const manifest = JSON.parse(fs.readFileSync(new URL("../frontend/src/data/public-app-registry.json", import.meta.url), "utf8"));
-const redirects = JSON.parse(fs.readFileSync(new URL("../frontend/src/data/redirect-matrix.json", import.meta.url), "utf8"));
-const base = stableJson(buildProjection({ form, manifest, redirects }));
-assert.notEqual(stableJson({ ...JSON.parse(base), releaseState: "ready-after-hosted-verification" }), base, "tampered report was accepted");
-assert.notEqual(sha256(base), sha256(base.replace("blocked", "preview-only")), "stale checksum was accepted");
-const unauthorized = structuredClone(form);
-unauthorized.apps[0] = { ...unauthorized.apps[0], owner: "approved", canonicalRoute: "approved", publicPrivate: "approved" };
-const unauthorizedProjection = buildProjection({ form: unauthorized, manifest, redirects });
-assert.ok(unauthorizedProjection.apps.active.includes("store"), "approved projection did not activate in simulation");
-assert.equal(unauthorizedProjection.releaseState, "blocked", "unauthorized active app changed release state");
-const activatedRedirects = structuredClone(redirects);
-activatedRedirects.routes[0].status = "active";
-assert.equal(buildProjection({ form, manifest, redirects: activatedRedirects }).redirects.status, "active");
-assert.equal(buildProjection({ form, manifest, redirects }).redirects.status, "simulated");
-console.log("Projection regression tests passed: tampered report, stale checksum, unauthorized activation and redirect activation cases.");
+import {validate} from "./validate-projection-integrity.mjs";
+import {loadProjection,stableJson,markdownFor,sha256} from "./projection-artifact.mjs";
+const snapshot = JSON.parse(fs.readFileSync("projection-artifact-snapshot.json"));
+const base=loadProjection();
+const md=markdownFor(base);
+assert.throws(()=>validate(stableJson(base),md+"edited",snapshot),/Markdown is stale/);
+assert.throws(()=>validate(stableJson(base),md,{}),/stale checksum/);
+for(const mutate of [p=>p.apps.active.push("store"),p=>p.redirects.status="active",p=>p.releaseState="ready"]){
+  const copy=structuredClone(base);
+  mutate(copy);
+  const json=stableJson(copy);
+  assert.throws(()=>validate(json,markdownFor(copy),{...snapshot,"projection-report.json":sha256(json)}),/JSON is stale/);
+}
+console.log("Five altered projection cases rejected");

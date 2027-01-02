@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "frontend/**"
+      - "tests/launcher.py"
       - "scripts/validate-*.mjs"
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
@@ -41,6 +42,7 @@ on:
   pull_request:
     paths:
       - "frontend/**"
+      - "tests/launcher.py"
       - "scripts/validate-*.mjs"
       - "scripts/generate-approved-catalog.mjs"
       - "scripts/simulate-approved-catalog.mjs"
@@ -121,3 +123,14 @@ jobs:
       - run: npm run build
         working-directory: frontend
       - run: node scripts/validate-performance-budget.mjs
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/launcher.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: launcher-review
+          path: |
+            launcher*.png
+            reports/release-evidence*
+            release-evidence-index.json
+            release-reviewer-handoff.md

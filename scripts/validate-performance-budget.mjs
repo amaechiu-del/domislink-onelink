@@ -21,3 +21,10 @@ const cssKb = files.filter((f) => f.endsWith(".css")).reduce((n, f) => n + fs.st
 assert.ok(jsKb <= budget.budgets.initialJavaScriptKb, `JS budget exceeded: ${jsKb.toFixed(1)}KB`);
 assert.ok(cssKb <= budget.budgets.initialCssKb, `CSS budget exceeded: ${cssKb.toFixed(1)}KB`);
 console.log(`Performance budgets passed: JS ${jsKb.toFixed(1)}KB, CSS ${cssKb.toFixed(1)}KB.`);
+
+assert.ok(!fs.existsSync(path.join(dist,"services.html")));
+for(const file of files.filter(f=>/\.(js|html)$/.test(f))){
+  const body=fs.readFileSync(file,"utf8").toLowerCase();
+  for(const host of budget.privateHosts) assert.ok(!body.includes(host));
+  assert.doesNotMatch(body,/central pay|paystack central|client_secret|access_token|services registry/);
+}

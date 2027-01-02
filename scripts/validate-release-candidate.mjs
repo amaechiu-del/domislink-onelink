@@ -30,9 +30,9 @@ const forbidden = /(pay\.domislink\.com|sso\.domislink\.com|sec\.domislink\.com|
 assert.equal(forbidden.test(html), false);
 assert.equal(/innerHTML\s*=/.test(main), false);
 
-function simulate(method, host, path, query) {
+function simulate(method, host, path, query, routes = matrix.routes) {
   if (!matrix.policy.approvedMethods.includes(method)) return { action: "no-redirect" };
-  const route = matrix.routes.find((item) => item.sourceHost === host && item.sourcePath === "/");
+  const route = routes.find((item) => item.sourceHost === host && item.sourcePath === path);
   if (!route || route.status !== "approved") return { action: "blocked-until-mapped" };
   return { action: "redirect", location: `https://domislink.com${path}${query}` };
 }
@@ -40,3 +40,11 @@ assert.deepEqual(simulate("POST", "apps.domislink.com", "/x", "?q=1"), { action:
 assert.deepEqual(simulate("GET", "unknown.domislink.com", "/", ""), { action: "blocked-until-mapped" });
 assert.deepEqual(simulate("GET", "apps.domislink.com", "/x", "?q=1"), { action: "blocked-until-mapped" });
 console.log("Release-candidate validation passed: approval-projected catalog, route coverage, public bundle policy and redirect simulations.");
+
+for(const route of matrix.routes){
+  const fixture = [{...route,sourcePath:"/apps/store",status:"approved"}];
+  for(const method of ["GET","HEAD"])
+    assert.deepEqual(simulate(method,route.sourceHost,"/apps/store","?q=a%20b&v=1",fixture),
+      {action:"redirect",location:"https://domislink.com/apps/store?q=a%20b&v=1"});
+  assert.equal(simulate("GET",route.sourceHost,"/unknown","",fixture).action,"blocked-until-mapped");
+}

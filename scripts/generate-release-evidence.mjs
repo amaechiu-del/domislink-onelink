@@ -24,19 +24,20 @@ const commands = [
 ];
 const run = () => commands.map(([name, args]) => {
   try {
-    const output = execFileSync(process.execPath, args, { cwd: root, encoding: "utf8" });
+    const output = execFileSync(process.execPath, args, { cwd: root, encoding: "utf8",stdio:"pipe" });
     return { name, command: `node ${args.join(" ")}`, status: "pass", output: output.trim() };
   } catch (error) {
     return { name, command: `node ${args.join(" ")}`, status: "fail", output: String(error.stdout || error.message).trim() };
   }
 });
-const first = run();
-const second = run();
-const comparable = (items) => items.map(({ name, command, status, output }) => ({ name, command, status, output }));
-if (JSON.stringify(comparable(first)) !== JSON.stringify(comparable(second))) throw new Error("non-deterministic command output detected");
+
+
 const form = readJson("owner-decision-form.json");
-const sourceFiles = ["owner-decision-form.json", "central-registry-approvals.json", "frontend/src/data/redirect-matrix.json", "release-manifest.json", "catalog-projection-snapshot.json"];
+const sourceFiles = ["frontend/src/data/public-app-registry.json","owner-decision-form.json", "central-registry-approvals.json", "frontend/src/data/redirect-matrix.json", "release-manifest.json", "catalog-projection-snapshot.json"];
 const generatedFiles = ["frontend/src/data/approved-public-catalog.json", "projection-report.json", "projection-report.md", "projection-artifact-snapshot.json"];
+function generate() {
+const first = run();
+if (first.some(c=>c.status !== "pass")) throw Error(JSON.stringify(first.filter(c=>c.status==="fail")));
 const evidence = {
   schemaVersion: 1,
   commitSha,
@@ -54,4 +55,10 @@ const markdown = ["# OneLink release evidence bundle", "", `- Commit: ${evidence
 fs.writeFileSync(path.join(reportDir, "release-evidence.json"), json);
 fs.writeFileSync(path.join(reportDir, "release-evidence.md"), markdown);
 fs.writeFileSync(path.join(reportDir, "release-evidence-checksums.json"), JSON.stringify({ "release-evidence.json": hashFile("reports/release-evidence.json"), "release-evidence.md": crypto.createHash("sha256").update(markdown).digest("hex") }, null, 2) + "\n");
-console.log(`Release evidence generated: ${first.filter((item) => item.status === "pass").length}/${first.length} gates passed; release remains ${evidence.releaseState}.`);
+return [...generatedFiles, "reports/release-evidence.json","reports/release-evidence.md","reports/release-evidence-checksums.json"].map(file=>fs.readFileSync(path.join(root,file)));
+}
+const a = generate();
+const b = generate();
+if (!a.every((bytes,i)=>bytes.equals(b[i]))) throw Error("Generated files differ");
+const first = readJson("reports/release-evidence.json").commands;
+console.log(`Release evidence generated: ${first.filter((item) => item.status === "pass").length}/${first.length} gates passed; release remains ${form.releaseState}.`);

@@ -9,6 +9,16 @@ const evidence = JSON.parse(read("reports/release-evidence.json"));
 const form = JSON.parse(read("owner-decision-form.json"));
 const redirects = JSON.parse(read("frontend/src/data/redirect-matrix.json"));
 const catalog = JSON.parse(read("frontend/src/data/approved-public-catalog.json"));
+import {execFileSync} from "node:child_process";
+export function validate(record) {
+assert.equal(record.commitSha,execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim());
+assert.equal(record.commands.length,11);
+assert.ok(record.commands.every(c=>c.status==="pass"));
+assert.equal(record.blockers.length,4);
+assert.ok(record.generatedChecksums["projection-report.json"]);
+assert.deepEqual(record.reproducibility,{runs:2,byteIdentical:true});
+}
+validate(evidence);
 assert.equal(evidence.releaseState, "blocked");
 assert.equal(form.releaseState, "blocked");
 assert.equal(catalog.releaseState, "blocked");

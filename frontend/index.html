@@ -9,9 +9,7 @@
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#6366f1" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔗</text></svg>" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>DomisLink OneLink</title>
   </head>
   <body>
@@ -37,22 +35,7 @@
           </h1>
           <p class="hero-description">
             Discover verified public DomisLink applications in one mobile-friendly directory.
-            Private identity, payment, security, analytics and administration services are not listed.
           </p>
-          <div class="hero-stats" role="list" aria-label="Directory stats">
-            <div class="stat" role="listitem">
-              <div class="stat-value">4</div>
-              <div class="stat-label">Public apps</div>
-            </div>
-            <div class="stat" role="listitem">
-              <div class="stat-value">1</div>
-              <div class="stat-label">Canonical hub</div>
-            </div>
-            <div class="stat" role="listitem">
-              <div class="stat-value">🔒</div>
-              <div class="stat-label">Private backends protected</div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -60,7 +43,12 @@
         <div class="container">
           <div class="section-header">
             <h2 class="section-title" id="apps-title">Explore public apps</h2>
-            <p class="section-subtitle">Open a public app in a new tab. Access-controlled services remain behind their authorized workflows.</p>
+            <div class="tools">
+              <input id="query" type="search" aria-label="Search apps" placeholder="Search apps">
+              <select id="filter" aria-label="View"></select>
+              <select id="language" aria-label="Language"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option></select>
+              <button id="lite" aria-pressed="false">Lite</button>
+            </div>
           </div>
           <div id="cards-grid" class="cards-grid" role="list" aria-label="Public DomisLink applications"></div>
           <p id="verification-status" class="section-subtitle" role="status" aria-live="polite"></p>

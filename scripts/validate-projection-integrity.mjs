@@ -5,13 +5,15 @@ import { loadProjection, markdownFor, sha256, stableJson } from "./projection-ar
 const projectionJson = fs.readFileSync(new URL("../projection-report.json", import.meta.url), "utf8");
 const projectionMd = fs.readFileSync(new URL("../projection-report.md", import.meta.url), "utf8");
 const projection = loadProjection();
-assert.equal(projectionJson, stableJson(projection), "projection JSON is stale or tampered");
-assert.equal(projectionMd, markdownFor(projection), "projection Markdown is stale or tampered");
-const snapshot = JSON.parse(fs.readFileSync(new URL("../projection-artifact-snapshot.json", import.meta.url), "utf8"));
-for (const [file, expected] of Object.entries(snapshot)) {
-  const actual = sha256(fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8"));
-  assert.equal(actual, expected, `stale checksum: ${file}`);
+const snapshot = JSON.parse(fs.readFileSync(new URL("../projection-artifact-snapshot.json", import.meta.url)));
+export function validate(json,md,sums){
+  assert.equal(json, stableJson(projection), "projection JSON is stale or tampered");
+  assert.equal(md, markdownFor(projection), "projection Markdown is stale or tampered");
+  assert.deepEqual(sums,{"projection-report.json":sha256(json),"projection-report.md":sha256(md)},"stale checksum");
 }
+validate(projectionJson,projectionMd,snapshot);
+assert.deepEqual(projection.apps.active,[]);
+assert.equal(Object.values(projection.aliases).some(a=>a.active),false);
 assert.equal(projection.releaseState, "blocked");
 assert.equal(projection.redirects.status, "simulated");
 assert.equal(projection.sso.active, false);
