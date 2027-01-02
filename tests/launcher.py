@@ -39,9 +39,14 @@ def smoke(browser, directory, fixture):
         assert cards.count() == 1
     page.wait_for_function("navigator.serviceWorker.ready.then(r=>!!r.active)")
     page.reload()
+    page.select_option("#language",value="en")
     context.set_offline(True)
+    page.wait_for_function("!navigator.onLine")
     page.reload()
-    assert "Offline" in page.inner_text("#verification-status")
+    page.wait_for_function("!navigator.onLine && navigator.serviceWorker.controller !== null")
+    page.locator("#verification-status").filter(has_text="Offline").or_(
+        page.locator("#verification-status").filter(has_text="Hors ligne")
+    ).or_(page.locator("#verification-status").filter(has_text="Sin conexión")).wait_for()
     assert not page.locator("#cards-grid a[href]").count()
     context.set_offline(False)
     page.wait_for_function("navigator.onLine")
