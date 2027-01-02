@@ -1,0 +1,7 @@
+{
+  "frontend/src/data/approved-public-catalog.json": "5e371345f7828dcfefbfb329f1fd746b9f5c2b454b3d71ad00e93156c03a40f1",
+  "owner-decision-form.json": "9d93e070461f075d7e4a64f433d1accefb52772384ac18614acb4462dea1dadc",
+  "central-registry-approvals.json": "1edc2ee20d385b3aeab66101702bf9e86067d967732741bf8d3fbd416ca2c6a9",
+  "frontend/src/data/redirect-matrix.json": "48ac0a41823835daa623db4b226bb2b89200c46f21ccfc3b93f8df34f012f77a",
+  "release-manifest.json": "aab0da19ffc795eb5c89154e1e5e946d5513a6ffee0a33e624f89c718e4d5cc5"
+}

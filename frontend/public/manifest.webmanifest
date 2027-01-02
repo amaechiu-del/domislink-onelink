@@ -1,0 +1,15 @@
+{
+  "name": "DomisLink OneLink",
+  "short_name": "OneLink",
+  "display": "standalone",
+  "start_url": "/",
+  "theme_color": "#14143a",
+  "background_color": "#14143a",
+  "icons": [
+    {
+      "src": "/onelink.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ]
+}

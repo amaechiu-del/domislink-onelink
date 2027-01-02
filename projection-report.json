@@ -1,0 +1,71 @@
+{
+  "aliases": {
+    "app.domislink.com": {
+      "active": false,
+      "status": "pending"
+    },
+    "apps.domislink.com": {
+      "active": false,
+      "status": "pending"
+    }
+  },
+  "apps": {
+    "active": [],
+    "excluded": [
+      "Central Pay",
+      "Sec",
+      "SSO administration",
+      "Registry administration",
+      "analytics administration",
+      "backend services"
+    ],
+    "pending": [
+      "store",
+      "builder",
+      "church",
+      "ai-business"
+    ],
+    "rejected": []
+  },
+  "blockers": [
+    "owner approval pending or rejected: store",
+    "owner approval pending or rejected: builder",
+    "owner approval pending or rejected: church",
+    "owner approval pending or rejected: ai-business",
+    "alias unverified: apps.domislink.com",
+    "alias unverified: app.domislink.com",
+    "hosted HTTPS verification required"
+  ],
+  "consistency": {
+    "allFormAppsKnownToManifest": true,
+    "releaseBlocked": true
+  },
+  "monetization": {
+    "active": false,
+    "advertisingConsent": "pending",
+    "referralConsent": "pending",
+    "revenueConsent": "pending"
+  },
+  "privacy": {
+    "analytics": "privacy-safe-consented-events-only",
+    "centralPay": "private"
+  },
+  "redirects": {
+    "approvedMethods": [
+      "GET",
+      "HEAD"
+    ],
+    "preservePath": true,
+    "preserveQuery": true,
+    "status": "simulated"
+  },
+  "releaseState": "blocked",
+  "schemaVersion": 1,
+  "source": "owner-decision-form.json",
+  "sso": {
+    "active": false,
+    "client": "pending",
+    "issuer": "pending",
+    "redirectUris": "pending"
+  }
+}

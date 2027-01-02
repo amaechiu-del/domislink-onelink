@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "currentCommitSha": "pending-ci",
+  "immutableBaselineSha": "89bbc2679e0a3f1335f4ba6df00a4ec445d81d80",
+  "releaseState": "blocked",
+  "approvalPacket": "approval-packet.json",
+  "auditLedger": "approval-audit.json",
+  "remediationReport": "remediation-report.md",
+  "hostedPreview": "hosted-preview-readiness.md",
+  "testEvidence": [
+    "reports/local-release-evidence.json",
+    "final-reviewer-handoff.md"
+  ],
+  "protectedChanges": {
+    "canonicalRoutes": "new-owner-approval-required",
+    "aliases": "new-hosted-evidence-required",
+    "redirectPolicy": "new-hosted-evidence-required",
+    "sso": "verified-issuer-client-redirects-required",
+    "monetization": "consent-and-registry-approval-required",
+    "privateServices": "public-reference-prohibited"
+  }
+}

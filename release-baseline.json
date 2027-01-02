@@ -1,0 +1,13 @@
+{
+  "baselineSha": "89bbc2679e0a3f1335f4ba6df00a4ec445d81d80",
+  "createdAt": "2027-01-01T20:58:13Z",
+  "releaseState": "blocked",
+  "protectedFiles": [
+    "frontend/src/data/public-app-registry.json",
+    "frontend/src/data/redirect-matrix.json",
+    "central-registry-approvals.json",
+    "owner-decision-form.json",
+    "approval-audit.json"
+  ],
+  "immutable": true
+}

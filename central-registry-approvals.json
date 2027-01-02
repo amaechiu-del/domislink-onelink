@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "apps": [
+    { "appId": "store", "owner": "pending", "canonicalRoute": "pending", "publicStatus": "pending", "aliasDisposition": "pending", "redirectPolicy": "pending", "sso": "pending", "advertising": "pending", "referrals": "pending", "revenue": "pending" },
+    { "appId": "builder", "owner": "pending", "canonicalRoute": "pending", "publicStatus": "pending", "aliasDisposition": "pending", "redirectPolicy": "pending", "sso": "pending", "advertising": "pending", "referrals": "pending", "revenue": "pending" },
+    { "appId": "church", "owner": "pending", "canonicalRoute": "pending", "publicStatus": "pending", "aliasDisposition": "pending", "redirectPolicy": "pending", "sso": "pending", "advertising": "pending", "referrals": "pending", "revenue": "pending" },
+    { "appId": "ai-business", "owner": "pending", "canonicalRoute": "pending", "publicStatus": "pending", "aliasDisposition": "pending", "redirectPolicy": "pending", "sso": "pending", "advertising": "pending", "referrals": "pending", "revenue": "pending" }
+  ],
+  "aliases": [
+    { "host": "apps.domislink.com", "disposition": "pending", "redirectPolicy": "pending", "hostedVerification": "pending" },
+    { "host": "app.domislink.com", "disposition": "pending", "redirectPolicy": "pending", "hostedVerification": "pending" }
+  ],
+  "hostedPreview": "pending",
+  "centralPay": "private",
+  "releaseState": "blocked"
+}

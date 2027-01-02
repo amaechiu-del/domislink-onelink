@@ -1,0 +1,76 @@
+name: Hosted preview acceptance
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview_url:
+        description: "Authorized non-production HTTPS preview URL"
+        required: true
+        type: string
+      commit_sha:
+        description: "Expected preview commit SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Refuse unapproved hosted acceptance
+        env:
+          PREVIEW_URL: ${{ inputs.preview_url }}
+          EXPECTED_SHA: ${{ inputs.commit_sha }}
+        run: node scripts/validate-hosted-acceptance.mjs
+      - name: Validate preview input
+        env:
+          PREVIEW_URL: ${{ inputs.preview_url }}
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          url = urlparse(os.environ["PREVIEW_URL"])
+          if url.scheme != "https" or not url.netloc:
+              raise SystemExit("preview_url must be an HTTPS URL")
+          if any(part in url.netloc.lower() for part in ("domislink.com", "localhost", "127.0.0.1")):
+              raise SystemExit("preview_url must identify an approved non-production preview host")
+          print("Preview URL format accepted; no deployment performed.")
+          PY
+      - run: node scripts/validate-public-registry.mjs
+      - run: node scripts/validate-redirect-matrix.mjs
+      - run: node scripts/validate-release-candidate.mjs
+      - run: node scripts/browser-contract-smoke.mjs
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: node scripts/validate-performance-budget.mjs
+      - name: Check hosted public shell
+        env:
+          PREVIEW_URL: ${{ inputs.preview_url }}
+        run: node scripts/check-hosted-preview.mjs
+      - name: Record hosted evidence
+        env:
+          PREVIEW_URL: ${{ inputs.preview_url }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          {
+            echo "# Hosted preview acceptance run"
+            echo
+            echo "- Preview URL: $PREVIEW_URL"
+            echo "- Expected commit SHA: $COMMIT_SHA"
+            echo "- Deployment performed: no"
+            echo "- DNS changed: no"
+            echo "- SSO enabled: no"
+            echo "- Central Pay exposed: no"
+          } > hosted-preview-run.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hosted-preview-evidence
+          path: hosted-preview-run.md

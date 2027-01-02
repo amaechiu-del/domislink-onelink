@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "source": "owner-decision-form.json",
+  "releaseState": "blocked",
+  "activeApps": [],
+  "pendingAppIds": [
+    "store",
+    "builder",
+    "church",
+    "ai-business"
+  ],
+  "rejectedAppIds": [],
+  "activeAliases": [],
+  "counts": {
+    "active": 0,
+    "pending": 4,
+    "rejected": 0
+  }
+}

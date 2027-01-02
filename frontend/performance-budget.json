@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "budgets": {
+    "initialJavaScriptKb": 150,
+    "initialCssKb": 100,
+    "fontRequests": 2,
+    "thirdPartyOrigins": 1,
+    "consoleErrors": 0
+  },
+  "allowedThirdPartyOrigins": ["https://fonts.googleapis.com", "https://fonts.gstatic.com"],
+  "privateHosts": ["pay.domislink.com", "sso.domislink.com", "sec.domislink.com", "analytics.domislink.com", "api.domislink.com", "dashboard.domislink.com", "admin.domislink.com"]
+}
